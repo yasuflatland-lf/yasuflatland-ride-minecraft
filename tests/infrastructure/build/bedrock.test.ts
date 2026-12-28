@@ -62,6 +62,24 @@ const cell = fc.record({
   z: fc.integer({ min: -100, max: 100 }),
 });
 
+it("sends terrain notices to the owner in chat with the chunk or block count", () => {
+  const sendMessage = vi.fn();
+  world.getEntity.mockReturnValue({
+    typeId: "minecraft:player",
+    isValid: true,
+    sendMessage,
+  });
+  const feedback = new BedrockFeedback();
+  feedback.showNotice(playerId, { notice: "terrainWaiting", chunks: 7 });
+  feedback.showNotice(playerId, { notice: "terrainDone", count: 42 });
+  feedback.showNotice(playerId, { notice: "terrainIdleEnd", count: 12 });
+  expect(sendMessage.mock.calls).toEqual([
+    [{ translate: "yasu_build.message.terrain_waiting", with: ["7"] }],
+    [{ translate: "yasu_build.message.terrain_done", with: ["42"] }],
+    [{ translate: "yasu_build.message.terrain_idle_end", with: ["12"] }],
+  ]);
+});
+
 function preview(part: Partial<PreviewSet>): PreviewSet {
   return {
     startMarker: [],

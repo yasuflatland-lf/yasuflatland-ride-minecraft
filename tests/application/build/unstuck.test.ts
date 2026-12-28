@@ -44,7 +44,7 @@ it("moves only the owner after every edit kind writes feet or head", async () =>
           feet,
         });
         e.start([{ cell: atHead ? head : feet, after: stone }], kind);
-        e.jobs.step();
+        e.jobs.step(0);
         expect(e.players.moves).toEqual([
           { playerId, cell: { ...feet, y: atHead ? 66 : 65 } },
         ]);
@@ -77,7 +77,7 @@ it("escapes above the dimension ceiling when no air pair exists below it", () =>
     [{ cell: netherFeet, after: stone }],
     "undoable",
   );
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.players.moves).toEqual([
     { playerId, cell: { ...netherFeet, y: NETHER_RANGE.maxY + 1 } },
   ]);
@@ -148,7 +148,7 @@ it("finishes without moving an owner who was not buried by the edit or no longer
             : { dimensionId: nether, feet },
         );
       e.start(plan());
-      e.jobs.step();
+      e.jobs.step(0);
       expect(e.world.writes).toBe(reason.kind === "skipped" ? 0 : 1);
       if (reason.kind === "at write")
         expect(e.world.stateAt(overworld, feet)).toEqual(stone);
@@ -165,7 +165,7 @@ it("ignores an unreadable write even when the owner cell becomes readable at com
   vi.spyOn(e.world, "stateAt").mockReturnValueOnce(undefined);
   const write = vi.spyOn(e.world, "setState");
   e.start([{ cell: feet, after: blockStateOf("minecraft:dirt") }]);
-  e.jobs.step();
+  e.jobs.step(0);
   expect(write).not.toHaveBeenCalled();
   expect(e.world.stateAt(overworld, feet)).toEqual(stone);
   expect(e.players.moves).toEqual([]);
@@ -180,7 +180,7 @@ it("does not move after a plan fails even after a successful owner write", () =>
     throw new Error("plan failed");
   }
   e.start(plan());
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.players.moves).toEqual([]);
   expect(e.log.warn).toHaveBeenCalled();
 });
@@ -196,7 +196,7 @@ it("isolates movement failure from history completion and another job", () => {
     "undoable",
     otherPlayerId,
   );
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.repo.get(playerId)?.hasHistory).toBe(true);
   expect(e.repo.get(otherPlayerId)?.hasHistory).toBe(true);
   expect(e.repo.get(playerId)?.isEditing).toBe(false);
@@ -212,13 +212,13 @@ it("reads occupancy once per run and uses the current column on later ticks", ()
     after: stone,
   }));
   e.start([...plan, { cell: later, after: stone }]);
-  e.jobs.step();
+  e.jobs.step(0);
   expect(read).toHaveBeenCalledTimes(1);
   e.players.occupants.set(playerId, {
     dimensionId: overworld,
     feet: later,
   });
-  e.jobs.step();
+  e.jobs.step(1);
   expect(read).toHaveBeenCalledTimes(3);
   expect(e.players.moves).toEqual([
     { playerId, cell: { ...later, y: later.y + 1 } },

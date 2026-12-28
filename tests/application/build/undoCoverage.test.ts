@@ -85,7 +85,7 @@ function setup() {
     undo,
     pressUndo: new PressUndo(new StepBackSelection(repo, feedback), undo),
     drain: () => {
-      for (let i = 0; i < 1000 && session.isEditing; i++) jobs.step();
+      for (let i = 0; i < 1000 && session.isEditing; i++) jobs.step(i);
       expect(session.isEditing).toBe(false);
     },
   };

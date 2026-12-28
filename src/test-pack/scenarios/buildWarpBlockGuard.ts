@@ -38,6 +38,7 @@ export async function buildWarpBlockGuard(a: Arena): Promise<Outcome> {
     showMessage: (_id, value) => {
       message = value.message;
     },
+    showNotice: () => {},
     showUndoHint: () => {},
     showSize: () => {},
     showMode: () => {},

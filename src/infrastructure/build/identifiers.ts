@@ -1,6 +1,7 @@
 import type {
   BuildMessageId,
   BuildMode,
+  BuildNotice,
 } from "../../application/build/ports/feedback";
 
 import type { PressRole } from "../../domain/build/flow/press";
@@ -38,6 +39,7 @@ export function buildItemRole(
 export const BUILD_MESSAGE: Readonly<
   Record<
     | BuildMessageId
+    | BuildNotice["notice"]
     | "heightAimSize"
     | "heightSize"
     | "pasteInactive"
@@ -93,6 +95,9 @@ export const BUILD_MESSAGE: Readonly<
   copyUnreadable: "yasu_build.message.copy_unreadable",
   copied: "yasu_build.message.copied",
   editDone: "yasu_build.message.edit_done",
+  terrainWaiting: "yasu_build.message.terrain_waiting",
+  terrainDone: "yasu_build.message.terrain_done",
+  terrainIdleEnd: "yasu_build.message.terrain_idle_end",
   editDoneCount: "yasu_build.message.edit_done_count",
   undoFailed: "yasu_build.message.undo_failed",
   undoDone: "yasu_build.message.undo_done",

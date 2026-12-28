@@ -38,7 +38,7 @@ function stepsInTick(failures: readonly number[]): number {
     expect(repo.getOrCreate(player).beginEdit()).toBeUndefined();
     jobs.start(player, overworld, plan(throwAfter), "undoable");
   }
-  jobs.step();
+  jobs.step(0);
   return taken;
 }
 

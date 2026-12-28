@@ -6,6 +6,7 @@ import type {
   BuildMessage,
   BuildMessageId,
   BuildMode,
+  BuildNotice,
 } from "../../../src/application/build/ports/feedback";
 import type { GroundProbe } from "../../../src/application/build/ports/ground";
 import type { PlacerMemory } from "../../../src/application/build/ports/placerMemory";
@@ -45,6 +46,10 @@ export class FakeSessions extends InMemorySessionRepository {
 }
 
 export class FakeFeedback implements BuildFeedback {
+  notices: BuildNotice[] = [];
+  showNotice(_player: PlayerId, notice: BuildNotice) {
+    this.notices.push(notice);
+  }
   undoHints: PlayerId[] = [];
   showUndoHint(playerId: PlayerId) {
     this.undoHints.push(playerId);

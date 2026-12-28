@@ -58,7 +58,7 @@ function setup(dimensionId = overworld) {
     ),
     setPoint: new SetPoint(repo, world, feedback),
     drain: () => {
-      while (session.isEditing) jobs.step();
+      for (let tick = 0; session.isEditing; tick++) jobs.step(tick);
     },
   };
 }
@@ -525,11 +525,11 @@ it("charges scan steps even when no writes are planned", () => {
   }
   e.session.beginEdit();
   e.jobs.start(playerId, overworld, scans(), "irreversible");
-  e.jobs.step();
+  e.jobs.step(0);
   expect(reads).toBe(BUILD_SPEC.blocksPerTick);
   expect(e.world.writes).toBe(0);
   expect(e.session.isEditing).toBe(true);
-  e.jobs.step();
+  e.jobs.step(1);
   expect(reads).toBe(BUILD_SPEC.blocksPerTick + 1);
   expect(e.session.isEditing).toBe(false);
 });
@@ -538,7 +538,7 @@ it("budgets scans and writes together on a maximum-size fill", () => {
   const e = setup();
   e.select(cellOf({ x: 0, y: top, z: 0 }), cellOf({ x: 31, y: top, z: 31 }));
   fillBelow(e);
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.world.writes).toBe(BUILD_SPEC.blocksPerTick / 2);
   expect(e.session.isEditing).toBe(true);
   e.drain();

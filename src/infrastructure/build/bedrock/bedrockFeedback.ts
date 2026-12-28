@@ -7,6 +7,7 @@ import {
 import type {
   BuildFeedback,
   BuildMessage,
+  BuildNotice,
 } from "../../../application/build/ports/feedback";
 import type { MarkerEdge } from "../../../domain/build/cornerMarker";
 import type { PreviewSet } from "../../../domain/build/preview/preview";
@@ -128,6 +129,19 @@ interface FeedbackListener {
 
 export class BedrockFeedback implements BuildFeedback {
   readonly listeners = new Set<FeedbackListener>();
+
+  showNotice(playerId: PlayerId, notice: BuildNotice): void {
+    const player = playerById(playerId);
+    if (!player?.isValid) return;
+    player.sendMessage({
+      translate: BUILD_MESSAGE[notice.notice],
+      with: [
+        String(
+          notice.notice === "terrainWaiting" ? notice.chunks : notice.count,
+        ),
+      ],
+    });
+  }
 
   showUndoHint(...args: Parameters<BuildFeedback["showUndoHint"]>): void {
     for (const listener of this.listeners) listener.onUndoHint?.(...args);

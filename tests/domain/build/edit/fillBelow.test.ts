@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
 import { cellBox } from "../../../../src/domain/build/box";
-import { SCAN_STEP } from "../../../../src/domain/build/edit/change";
+import { SCAN_STEP, WAIT_STEP } from "../../../../src/domain/build/edit/change";
 import {
   isFillMaterial,
   UNSTABLE_MATERIALS,
@@ -107,6 +107,7 @@ it("fills exactly the top-connected open cells, reads once, and budgets every re
             scans++;
             continue;
           }
+          if (step === WAIT_STEP) throw new Error("Unexpected wait");
           expect(open.has(cellKey(step.cell))).toBe(true);
           expect(written.has(cellKey(step.cell))).toBe(false);
           expect(step.after).toEqual(stone);

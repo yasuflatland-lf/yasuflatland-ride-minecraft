@@ -186,7 +186,7 @@ it("pastes at the tapped anchor and creates one undo record", async () => {
         0,
       ]);
       expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
-      e.jobs.step();
+      e.jobs.step(0);
       for (const at of cellsOf(e.target.box))
         expect(e.world.stateAt(nether, at)).toEqual(stone);
       expect(e.session.takeUndo()).toMatchObject({
@@ -253,7 +253,7 @@ it("refuses protected volumes and busy jobs without queuing", async () => {
         busy ? "busy" : "pasteBlocked",
       );
       expect(e.start).not.toHaveBeenCalled();
-      e.jobs.step();
+      e.jobs.step(0);
       expect(e.world.writes).toBe(0);
       if (busy)
         e.session.finishEdit({ dimensionId: nether, changes: [] }, "undo");
@@ -274,7 +274,7 @@ it("can paste at the same anchor after undo clears the next target", async () =>
       (block, face, tick, delta) => {
         const e = setup(block, face, tick);
         expect(e.execute()).toBe("pasted");
-        e.jobs.step();
+        e.jobs.step(0);
         const flow = e.session.flow;
         expect(e.execute(true, "wand", delta)).toBe("ignored");
         expect(e.session.flow).toEqual(flow);
@@ -295,12 +295,12 @@ it("can paste at the same anchor after undo clears the next target", async () =>
           manualTurn: 0,
         });
         expect(e.session.clipboard).toBe(e.clipboard);
-        e.jobs.step();
+        e.jobs.step(1);
         expect(e.world.stateAt(nether, e.target.anchor)).toBe(AIR);
         expect(e.session.hasHistory).toBe(false);
         e.setTarget();
         expect(e.execute()).toBe("pasted");
-        e.jobs.step();
+        e.jobs.step(2);
         expect(e.start).toHaveBeenCalledTimes(3);
         expect(e.session.takeUndo()).toMatchObject({
           kind: "snapshot",
@@ -328,7 +328,7 @@ it("never writes for a plain press with or without a tap", async () => {
         expect(e.execute(false)).toBe("menu");
         expect(e.session.flow).toEqual(flow);
         expect(e.session.isEditing).toBe(false);
-        e.jobs.step();
+        e.jobs.step(0);
         expect(e.start).not.toHaveBeenCalled();
         expect(capture).not.toHaveBeenCalled();
         expect(e.world.writes).toBe(0);

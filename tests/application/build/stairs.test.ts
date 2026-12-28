@@ -153,7 +153,7 @@ it("starts stairs and terrace jobs exactly when their planned cells fit maxVolum
             count,
           });
           expect(start).not.toHaveBeenCalled();
-          f.jobs.step();
+          f.jobs.step(0);
           expect(f.world.writes).toBe(0);
           expect(f.session.hasHistory).toBe(false);
           expect(f.session.isEditing).toBe(false);
@@ -177,7 +177,7 @@ it("builds the step cells, selects the goal row, and restores the original row a
     message: "building",
     material: stone,
   });
-  f.jobs.step();
+  f.jobs.step(0);
   const goalFrom = cellOf({ x: 0, y: 12, z: 4 });
   const goalTo = { ...goalFrom, x: 2 };
   expect(f.session.confirmedBox?.box).toEqual(cellBox(goalFrom, goalTo));
@@ -188,7 +188,7 @@ it("builds the step cells, selects the goal row, and restores the original row a
   expect(f.world.stateAt(overworld, goalFrom)).toBe(stone);
   expect(f.world.writes).toBe(15);
   f.undo.execute(command);
-  f.jobs.step();
+  f.jobs.step(1);
   expect(f.session.confirmedBox?.box).toEqual(cellBox(from, to));
   expect(f.session.flow).toMatchObject({
     kind: "selected",
@@ -260,11 +260,11 @@ it("can Undo a goal-row advance when the steps already match", () => {
   expect(f.tap()).toBe(false);
   expect(f.confirmGoal()).toBe(true);
   f.confirm.execute({ ...command, contents: "stepsOnly" });
-  f.jobs.step();
+  f.jobs.step(0);
   expect(f.world.writes).toBe(0);
   expect(f.session.hasHistory).toBe(true);
   f.undo.execute(command);
-  f.jobs.step();
+  f.jobs.step(1);
   expect(f.session.flow).toMatchObject({
     kind: "selected",
     taps: { from, to },
@@ -291,7 +291,7 @@ it("terraces with sand selected and restores the stone and original taps on Undo
   f.confirm.execute({ ...command, contents: "stepsOnly" });
   expect(f.feedback.messages.at(-1)?.message).toBe("noSelection");
   f.terrace.execute(command);
-  f.jobs.step();
+  f.jobs.step(0);
   expect(f.world.writes).toBe(57);
   for (const cell of cells) expect(f.world.stateAt(overworld, cell)).toBe(AIR);
   expect(f.session.flow).toMatchObject({
@@ -299,7 +299,7 @@ it("terraces with sand selected and restores the stone and original taps on Undo
     taps: { from: { x: 0, y: 12, z: 4 }, to: { x: 2, y: 12, z: 4 } },
   });
   f.undo.execute(command);
-  f.jobs.step();
+  f.jobs.step(1);
   for (const cell of cells)
     expect(f.world.stateAt(overworld, cell)).toBe(stone);
   expect(f.session.flow).toMatchObject({
@@ -319,7 +319,7 @@ it("counts Passage steps, fill and cleared headroom in the completed edit", () =
   expect(f.tap()).toBe(false);
   expect(f.confirmGoal()).toBe(true);
   f.confirm.execute({ ...command, contents: "passage" });
-  f.jobs.step();
+  f.jobs.step(0);
   expect(f.feedback.messages.at(-1)).toEqual({
     message: "editDoneCount",
     count: 15 + 6 + 45,

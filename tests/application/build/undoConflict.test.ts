@@ -40,7 +40,7 @@ function fill(cells = [start]) {
   e.session.beginEdit();
   const plan = cells.map((cell) => ({ cell, after }));
   e.jobs.start(playerId, overworld, plan, "undoable");
-  e.jobs.step();
+  e.jobs.step(0);
   return e;
 }
 
@@ -76,7 +76,7 @@ describe("Undo conflicts", () => {
           for (const c of changes) e.world.put(c.cell, c.before);
           e.session.beginEdit();
           e.jobs.start(playerId, overworld, changes, "undoable");
-          e.jobs.step();
+          e.jobs.step(0);
           let restored = 0;
           let skipped = 0;
           const expected = changes.map((change, i) => {
@@ -107,7 +107,7 @@ describe("Undo conflicts", () => {
           });
           const writes = e.world.writes;
           e.undo.execute({ playerId });
-          e.jobs.step();
+          e.jobs.step(1);
           const retry = restored === 0 && e.world.unreadableCells.size > 0;
           e.world.unreadableCells.clear();
           changes.forEach((c, i) => {
@@ -139,14 +139,14 @@ describe("Undo conflicts", () => {
     const e = fill(row);
     for (const c of row) e.world.unreadableCells.add(cellKey(c));
     e.undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(0);
     expect(e.feedback.messages.at(-1)?.message).toBe("undoFailed");
     expect(e.session.hasHistory).toBe(true);
 
     e.world.unreadableCells.clear();
     for (const c of row) expect(e.world.stateAt(overworld, c)).toEqual(after);
     e.undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(1);
     for (const c of row) expect(e.world.stateAt(overworld, c)).toEqual(before);
     expect(e.session.hasHistory).toBe(false);
     expect(e.feedback.messages.at(-1)).toEqual({
@@ -159,7 +159,7 @@ describe("Undo conflicts", () => {
     const e = fill(row);
     for (const c of row.slice(1)) e.world.unreadableCells.add(cellKey(c));
     e.undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(0);
     expect(e.world.stateAt(overworld, start)).toEqual(before);
     expect(e.session.hasHistory).toBe(false);
     expect(e.feedback.messages.at(-1)).toEqual({
@@ -175,7 +175,7 @@ describe("Undo conflicts", () => {
     e.world.protectedCells.add(cellKey(start));
     const writes = e.world.writes;
     e.undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(0);
     expect(e.world.writes).toBe(writes);
     expect(e.feedback.messages.at(-1)).toEqual({
       message: "undoDone",
@@ -195,7 +195,7 @@ describe("Undo conflicts", () => {
         e.world.put(start, blockStateOf("minecraft:gold_block"));
       const writes = e.world.writes;
       e.undo.execute({ playerId });
-      e.jobs.step();
+      e.jobs.step(1);
       expect(e.world.writes).toBe(writes);
       expect(e.feedback.messages.at(-1)).toEqual({
         message: "undoDonePartial",
@@ -209,7 +209,7 @@ describe("Undo conflicts", () => {
   it("keeps the original completion message when every cell is restored", () => {
     const e = fill();
     e.undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(0);
     expect(e.world.stateAt(overworld, start)).toEqual(before);
     expect(e.feedback.messages.at(-1)).toEqual({
       message: "undoDone",

@@ -63,7 +63,7 @@ describe("EditJobs undo expectations", () => {
       }),
       "undo",
     );
-    e.jobs.step();
+    e.jobs.step(0);
 
     expect(e.world.stateAt(overworld, cell)).toEqual(
       restored ? stone : current,
@@ -85,7 +85,7 @@ describe("EditJobs failure isolation", () => {
           const e = setup();
           const session = e.start(playerId, plan(length), kind);
           const finish = vi.spyOn(session, "finishEdit");
-          e.jobs.step();
+          e.jobs.step(1);
           expect(e.world.writes).toBe(length);
           expect(finish).toHaveBeenCalledExactlyOnceWith(
             { dimensionId: overworld, changes: [] },
@@ -124,7 +124,7 @@ describe("EditJobs failure isolation", () => {
           };
           if (hasHistory) session.finishEdit(earlier, "undoable");
           e.start(playerId, plan(length), "irreversible");
-          e.jobs.step();
+          e.jobs.step(0);
           expect(session.isEditing).toBe(false);
           expect(e.feedback.messages).toEqual([
             { message: "editDoneCount", count: length },
@@ -135,7 +135,7 @@ describe("EditJobs failure isolation", () => {
           );
           expect(undoRecord(session.takeUndo())).toBe("nothingToUndo");
           e.start(playerId, plan(1, 1));
-          e.jobs.step();
+          e.jobs.step(1);
           expect(e.feedback.undoHints).toEqual([playerId]);
         },
       ),
@@ -157,7 +157,7 @@ describe("EditJobs failure isolation", () => {
             });
           const session = e.start(playerId, plan(length));
           const finish = vi.spyOn(session, "finishEdit");
-          for (let tick = 0; tick < ticks; tick++) e.jobs.step();
+          for (let tick = 0; tick < ticks; tick++) e.jobs.step(tick);
           expect(session.isEditing).toBe(false);
           expect(finish).toHaveBeenCalledTimes(1);
           expect(feedback).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe("EditJobs failure isolation", () => {
       });
     const a = e.start(playerId, plan(1));
     const b = e.start(otherPlayerId, plan(1, 1));
-    e.jobs.step();
+    e.jobs.step(0);
     expect(a.isEditing).toBe(false);
     expect(b.isEditing).toBe(false);
     expect(a.hasHistory).toBe(true);
@@ -228,7 +228,7 @@ describe("EditJobs failure isolation", () => {
             otherPlayerId,
             plan(BUILD_SPEC.blocksPerTick + 1, 1),
           );
-          e.jobs.step();
+          e.jobs.step(1);
           expect(a.isEditing).toBe(false);
           expect(undoRecord(a.takeUndo())).toEqual({
             dimensionId: overworld,
@@ -246,8 +246,8 @@ describe("EditJobs failure isolation", () => {
           const calls = failing.mock.calls.filter(
             ([, cell]) => cell.z === 0,
           ).length;
-          e.jobs.step();
-          e.jobs.step();
+          e.jobs.step(2);
+          e.jobs.step(3);
           expect(b.isEditing).toBe(false);
           expect(e.world.writes).toBe(applied + BUILD_SPEC.blocksPerTick + 1);
           expect(
@@ -297,7 +297,7 @@ describe("EditJobs failure isolation", () => {
               return read(dimension, cell);
             });
           undo.execute({ playerId });
-          e.jobs.step();
+          e.jobs.step(0);
           fault.mockRestore();
           expect(session.isEditing).toBe(false);
           expect(steps.map(({ cell }) => read(overworld, cell))).toEqual(
@@ -310,7 +310,7 @@ describe("EditJobs failure isolation", () => {
           expect(e.feedback.messages).toEqual([{ message: "undoFailed" }]);
           session.putBackUndo(rest);
           undo.execute({ playerId });
-          e.jobs.step();
+          e.jobs.step(1);
           expect(
             steps.every(
               ({ cell }) => read(overworld, cell)?.typeId === AIR.typeId,
@@ -332,7 +332,7 @@ describe("EditJobs failure isolation", () => {
       throw new Error("history unavailable");
     });
     const b = e.start(otherPlayerId, []);
-    for (let tick = 0; tick < 10; tick++) e.jobs.step();
+    for (let tick = 0; tick < 10; tick++) e.jobs.step(tick);
     expect(finish).toHaveBeenCalledTimes(1);
     expect(b.isEditing).toBe(false);
     expect(e.log.warn.mock.calls).toEqual([
@@ -350,7 +350,7 @@ describe("EditJobs failure isolation", () => {
       throw new Error("history unavailable");
     });
     const b = e.start(otherPlayerId, plan(1, 1));
-    for (let tick = 0; tick < 10; tick++) e.jobs.step();
+    for (let tick = 0; tick < 10; tick++) e.jobs.step(tick);
     expect(finish).toHaveBeenCalledTimes(1);
     expect(a.isEditing).toBe(false);
     expect(b.isEditing).toBe(false);
