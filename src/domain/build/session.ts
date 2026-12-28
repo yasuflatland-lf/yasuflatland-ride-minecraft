@@ -281,7 +281,7 @@ export class BuildSession {
     if (op === "fillBelow" && !isFillMaterial(flow.selection.material))
       return { refused: "fillMaterialRefused" } as const;
     const area = terrainArea(flow.selection.box, flow.taps);
-    if (!fitsTerrainLimit(area))
+    if (!fitsTerrainLimit(op, area))
       return {
         refused: "tooLarge",
         area,

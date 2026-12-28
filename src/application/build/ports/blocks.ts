@@ -1,10 +1,12 @@
 import type { BlockState } from "../../../domain/build/blockState";
 import type { HeightRange } from "../../../domain/build/heightRange";
+import type { ColumnTop } from "../../../domain/build/terrain/column";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
 
 export interface BuildBlockWorld {
   heightRange(dimensionId: DimensionId): HeightRange;
+  columnTop(dimensionId: DimensionId, x: number, z: number): ColumnTop;
   /** False for unreadable cells. */
   isAir(dimensionId: DimensionId, cell: Cell): boolean;
   /** The block state at `cell`; undefined when unreadable (unloaded, outside the world). */

@@ -26,7 +26,8 @@ import {
 import type { HeightRange } from "../../../src/domain/build/heightRange";
 import { DEFAULT_PLACEMENT } from "../../../src/domain/build/placer/memory";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
-import type { Cell } from "../../../src/domain/shared/cells";
+import type { ColumnTop } from "../../../src/domain/build/terrain/column";
+import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../src/domain/shared/ids";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { InMemorySessionRepository } from "../../../src/infrastructure/build/persistence/inMemorySessionRepository";
@@ -102,6 +103,12 @@ export class FakeWorld implements BuildBlockWorld {
   writes = 0;
   heightRange(dimensionId: DimensionId): HeightRange {
     return this.heightRanges.get(dimensionId) ?? OVERWORLD_RANGE;
+  }
+  columnTop(dimensionId: DimensionId, x: number, z: number): ColumnTop {
+    const { maxY } = this.heightRange(dimensionId);
+    return this.stateAt(dimensionId, cellOf({ x, y: maxY, z })) === undefined
+      ? { kind: "unreadable" }
+      : { kind: "top", y: maxY };
   }
   stateAt(_d: DimensionId, cell: Cell) {
     if (this.unreadableCells.has(cellKey(cell))) return undefined;
