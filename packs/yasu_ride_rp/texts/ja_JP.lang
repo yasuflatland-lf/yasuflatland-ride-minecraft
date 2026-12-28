@@ -169,6 +169,7 @@ yasu_build.message.paste_tap_position=貼り付ける場所のブロックをタ
 yasu_build.message.copied=%sブロックをコピーしました。貼り付ける場所のブロックをタップ
 yasu_build.message.edit_done=%s ブロックを変更しました。元に戻すには、空中を長押し。
 yasu_build.message.terrain_waiting=%s チャンクの読み込みを待っています。続けるには範囲に近づいてください。
+yasu_build.message.terrain_progress=地形編集中：%s ブロック変更、%s チャンク読み込み待ち
 yasu_build.message.terrain_done=地形編集が完了しました。%s ブロックを変更しました。
 yasu_build.message.terrain_idle_end=地形編集を終了しました。%s ブロックを変更し、残りは処理しませんでした。
 yasu_build.message.edit_done_count=%s ブロックを変更しました。

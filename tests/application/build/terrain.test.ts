@@ -129,6 +129,12 @@ it("starts a 40 by 40 removal and counts only blocks changed, including a late c
   expect(e.world.stateAt(overworld, first)).toEqual(AIR);
   expect(e.world.stateAt(overworld, last)).toEqual(dirt);
   expect(e.session.isEditing).toBe(true);
+  e.jobs.step(BUILD_SPEC.terrainProgressTicks);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "terrainProgress",
+    count: 1,
+    pendingChunks: 1,
+  });
   e.world.unreadableCells.clear();
   e.jobs.step(1 + BUILD_SPEC.terrainRetryTicks);
   expect(e.session.isEditing).toBe(false);
@@ -573,6 +579,11 @@ it("budgets scans and writes together on a maximum-size fill", () => {
   e.jobs.step(0);
   expect(e.world.writes).toBe(BUILD_SPEC.blocksPerTick / 2);
   expect(e.session.isEditing).toBe(true);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "terrainProgress",
+    count: e.world.writes,
+    pendingChunks: 0,
+  });
   e.drain();
   expect(e.world.writes).toBe(32 * 32 * (top - OVERWORLD_RANGE.minY + 1));
 });

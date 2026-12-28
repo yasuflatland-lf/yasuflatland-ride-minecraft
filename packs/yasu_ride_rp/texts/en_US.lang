@@ -169,6 +169,7 @@ yasu_build.message.paste_tap_position=Tap a block to choose where to paste.
 yasu_build.message.copied=Copied %s blocks. Tap a block to choose where to paste.
 yasu_build.message.edit_done=Changed %s blocks. Long-press the air to undo.
 yasu_build.message.terrain_waiting=Waiting for %s chunks to load. Come near the area to continue.
+yasu_build.message.terrain_progress=Terrain edit: %s blocks changed, %s chunks waiting to load.
 yasu_build.message.terrain_done=Terrain edit complete. Changed %s blocks.
 yasu_build.message.terrain_idle_end=Terrain edit stopped after changing %s blocks. The rest was not processed.
 yasu_build.message.edit_done_count=Changed %s blocks.

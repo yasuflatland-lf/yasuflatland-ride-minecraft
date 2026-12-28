@@ -56,6 +56,8 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
           },
         ],
       };
+    case "terrainProgress":
+      return [String(message.count), String(message.pendingChunks)];
     case "undoDonePartial":
       return [String(message.count), String(message.skippedCount)];
     case "tooLarge":

@@ -49,6 +49,7 @@ export const BUILD_SPEC = Object.freeze({
   terrainRetryTicks: ticks(20),
   // End after five minutes without a block change so forgotten jobs cannot erase later builds.
   terrainIdleTicks: ticks(6_000),
+  terrainProgressTicks: ticks(20),
   blocksPerTick: 4_096, // changes applied per tick across all edit jobs
   undoDepth: 10, // total history entries per player across all kinds
   modeEnterTicks: ticks(6), // ticks to enter build mode (ADR 0178 Decision 3)
