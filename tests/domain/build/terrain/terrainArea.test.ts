@@ -109,7 +109,7 @@ describe("terrainEditBox", () => {
 });
 
 describe("fitsTerrainLimit", () => {
-  it("accepts each side up to the limit, inclusive, and ignores height", async () => {
+  it("limits only Fill below by side length, inclusive, regardless of height", async () => {
     const limit = BUILD_SPEC.maxTerrainSide;
     const side = fc.oneof(
       fc.integer({ min: 1, max: limit * 2 }),
@@ -124,7 +124,8 @@ describe("fitsTerrainLimit", () => {
         });
         const area = cellBox(origin, to);
         expect(terrainSides(area)).toEqual({ x: sx, z: sz });
-        expect(fitsTerrainLimit(area)).toBe(
+        expect(fitsTerrainLimit("removeAbove", area)).toBe(true);
+        expect(fitsTerrainLimit("fillBelow", area)).toBe(
           sx <= BUILD_SPEC.maxTerrainSide && sz <= BUILD_SPEC.maxTerrainSide,
         );
       }),

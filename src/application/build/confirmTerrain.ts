@@ -54,14 +54,23 @@ export class ConfirmTerrain {
       area,
       range,
       material,
+      columnTop: (x, z) => this.world.columnTop(dimensionId, x, z),
       isFillable: (cell) =>
         isFillable(this.world.stateAt(dimensionId, cell)?.typeId, () =>
           this.world.mayEdit(dimensionId, cell),
         ),
     };
     const plan = terrainPlan(request);
-    // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
+    // Terrain operations bypass the maxVolume check in beginCheckedEdit (ADR 0276).
     session.beginEdit();
-    this.jobs.start(playerId, dimensionId, plan, "irreversible");
+    this.jobs.start(
+      playerId,
+      dimensionId,
+      plan.steps,
+      "irreversible",
+      {},
+      undefined,
+      plan,
+    );
   }
 }
