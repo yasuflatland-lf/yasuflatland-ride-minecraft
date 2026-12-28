@@ -137,6 +137,48 @@ it("probes each still unloaded chunk once per retry pass, including before the f
   );
 });
 
+it("counts each unfinished chunk once after every step, even when a retry write fails", () => {
+  return fc.assert(
+    fc.property(
+      fc.array(fc.integer({ min: 1, max: 4 }), { minLength: 4, maxLength: 4 }),
+      (loadsAt) => {
+        const chunk = (x: number, z: number) =>
+          (x < -16 ? 0 : 2) + (z < 0 ? 0 : 1);
+        const unfinished = new Map<string, number>();
+        let pass = 0;
+        let failFirstWrite = true;
+        const plan = planRemoveAbove({
+          ...request,
+          columnTop(x, z) {
+            const id = chunk(x, z);
+            if (pass >= (loadsAt[id] as number)) return { kind: "top", y: 0 };
+            unfinished.set(`${x},${z}`, id);
+            return { kind: "unreadable" };
+          },
+        });
+        const steps = plan.steps[Symbol.iterator]();
+        let result = steps.next();
+        while (!result.done) {
+          expect(plan.pendingChunks()).toBe(new Set(unfinished.values()).size);
+          const step = result.value;
+          if (step === WAIT_STEP) expect(++pass).toBeLessThanOrEqual(5);
+          else if (step !== SCAN_STEP) {
+            if (failFirstWrite) {
+              failFirstWrite = false;
+              result = steps.next("unreadable");
+              continue;
+            }
+            unfinished.delete(`${step.cell.x},${step.cell.z}`);
+          }
+          result = steps.next();
+        }
+        expect(unfinished.size).toBe(0);
+        expect(plan.pendingChunks()).toBe(0);
+      },
+    ),
+  );
+});
+
 it("resumes at the unreadable y even if a retry loses the column after a successful probe", () => {
   fc.assert(
     fc.property(fc.integer({ min: 0, max: 5 }), (stop) => {

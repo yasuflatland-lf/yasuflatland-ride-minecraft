@@ -10,6 +10,7 @@ export function planRemoveAbove(request: TerrainRequest) {
   const { area, range, columnTop } = request;
   const floor = area.min.y;
   const pending = new PendingByChunk<Column>();
+  let unfinishedChunks: number | undefined;
 
   function* clear(column: Column): EditPlan {
     const { x, z, fromY } = column;
@@ -37,17 +38,24 @@ export function planRemoveAbove(request: TerrainRequest) {
       }
     }
     while (pending.chunkCount > 0) {
+      unfinishedChunks = pending.chunkCount;
       for (const { x, z, items } of pending.takeAll()) {
         yield SCAN_STEP;
         if (columnTop(x, z).kind === "unreadable") {
           for (const item of items) pending.add(item.x, item.z, item);
           continue;
         }
+        // Each group owns one distinct chunk. Any requeued column keeps it pending.
+        const before = pending.chunkCount;
         for (const item of items) yield* clear(item);
+        if (pending.chunkCount === before) unfinishedChunks--;
       }
       if (pending.chunkCount > 0) yield WAIT_STEP;
     }
   }
 
-  return { steps: steps(), pendingChunks: () => pending.chunkCount } as const;
+  return {
+    steps: steps(),
+    pendingChunks: () => unfinishedChunks ?? pending.chunkCount,
+  } as const;
 }
