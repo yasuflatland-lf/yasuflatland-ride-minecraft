@@ -8,7 +8,7 @@ import {
   isFillMaterial,
   UNSTABLE_MATERIALS,
 } from "../../../../src/domain/build/edit/guard";
-import { planFillBelow } from "../../../../src/domain/build/edit/plan";
+import { planFillBelow } from "../../../../src/domain/build/terrain/fillBelow";
 import {
   type Cell,
   cellKey,
