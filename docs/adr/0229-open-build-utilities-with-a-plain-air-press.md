@@ -19,7 +19,7 @@ A player on iPad made a mistake and could not work out how to undo. Outside past
 
 ## Consequences
 
-- An idle session with no history and no confirmed box has an empty utility menu, so the press opens no form.
+- In an idle session with no history and no confirmed box, an air press opens no form unless a terrain job is running. During a terrain job, the press opens the utility menu with only Stop terrain edit. See [0276](0276-run-terrain-operations-without-a-side-limit.md) Decision 6.
 - No duration check is added: a touch long press arrives as `itemUse` like any other press.
 - 0198 Decision 3 (ignoring long press outside paste aiming) stays an open issue in the spec; this ADR does not change it.
 - The gesture is checked by hand on iPad at the end of the series.
