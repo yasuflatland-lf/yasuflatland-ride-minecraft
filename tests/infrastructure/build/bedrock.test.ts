@@ -742,3 +742,35 @@ it("converts each dimension's exclusive height maximum to the highest block Y", 
     ),
   );
 });
+
+it.each([true, false])(
+  "reports the dimension ceiling for a readable column (air=%s)",
+  (isAir) => {
+    const blocks = new BedrockBlockWorld({ isProtected: () => false });
+    engine.getBlock.mockReturnValue({ isAir });
+    expect(blocks.columnTop(dimension, -17, 4)).toEqual({
+      kind: "top",
+      y: 319,
+    });
+    expect(world.getDimension).toHaveBeenCalledWith(dimension);
+    expect(engine.getBlock).toHaveBeenCalledExactlyOnceWith({
+      x: -17,
+      y: 319,
+      z: 4,
+    });
+  },
+);
+
+it("reports an unreadable column when the ceiling is missing or the engine throws", () => {
+  const blocks = new BedrockBlockWorld({ isProtected: () => false });
+  const read = () => blocks.columnTop(dimension, 1, 2);
+  engine.getBlock.mockReturnValue(undefined);
+  expect(read()).toEqual({ kind: "unreadable" });
+  const fail = () => {
+    throw new Error("unavailable");
+  };
+  engine.getBlock.mockImplementationOnce(fail);
+  expect(read()).toEqual({ kind: "unreadable" });
+  world.getDimension.mockImplementationOnce(fail);
+  expect(read()).toEqual({ kind: "unreadable" });
+});

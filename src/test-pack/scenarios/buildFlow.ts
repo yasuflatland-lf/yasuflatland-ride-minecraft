@@ -2997,27 +2997,29 @@ export function buildRemoveAbove(a: Arena): Promise<Outcome> {
   });
 }
 
-export function buildRemoveAboveTooLarge(a: Arena): Promise<Outcome> {
+export function buildRemoveAboveWide(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
-    const side = BUILD_SPEC.maxTerrainSide;
-    const cells = f.region(1, 2, 1, f.cell(0, 1, 0));
-    for (const cell of cells) f.block(cell).setType("minecraft:stone");
-    await f.select(f.cell(side, 0, 0));
-    const before = snapshot(f, cells);
-    const refused = await f.menu("shape", "removeAbove");
+    const width = 33;
+    const floor = f.region(width, 1, 1);
+    const above = columnRegion(f, width, 1, 1);
+    for (const cell of floor) f.block(cell).setType("minecraft:stone");
+    for (const cell of above) f.block(cell).setType("minecraft:air");
+    const raised = f.region(width, 2, 1, f.cell(0, 1));
+    for (const cell of raised) f.block(cell).setType("minecraft:stone");
+    await f.select(f.cell(width - 1));
+    const chosen = await f.menu("shape", "removeAbove");
+    check(chosen.flow.kind === "terrainConfirm", "Wide selection refused");
+    check(f.count(raised) === raised.length, "Wrote before confirmation");
+    const done = await f.menu("terrain", "confirm");
     check(
-      refused.message === "tooLarge" && refused.flow.kind === "selected",
-      "Over-limit Remove above was accepted",
+      done.message === "editDoneCount" && done.count === raised.length,
+      `Wide removal returned ${done.message} with count ${done.count}`,
     );
-    check(unchanged(f, cells, before), "Over-limit Remove above wrote blocks");
-    await f.select(f.cell(side - 1, 0, side - 1));
-    const accepted = await f.menu("shape", "removeAbove");
     check(
-      accepted.flow.kind === "terrainConfirm",
-      "Remove above refused a footprint at the limit",
+      f.count(above, "minecraft:air") === above.length,
+      "Blocks remain above the floor",
     );
-    await f.menu("terrain", "cancel");
-    check(unchanged(f, cells, before), "Cancel wrote blocks");
+    check(f.count(floor) === floor.length, "Wide removal changed the floor");
   });
 }
 

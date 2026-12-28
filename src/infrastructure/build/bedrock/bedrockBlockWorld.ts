@@ -8,6 +8,7 @@ import {
   mayRestoreCell,
 } from "../../../domain/build/edit/cellProtection";
 import type { HeightRange } from "../../../domain/build/heightRange";
+import type { ColumnTop } from "../../../domain/build/terrain/column";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
 import { LAID_BLOCK_TAG } from "../../shared/identifiers";
@@ -23,6 +24,19 @@ export class BedrockBlockWorld implements BuildBlockWorld {
 
   heightRange(dimensionId: DimensionId): HeightRange {
     return blockHeightRange(world.getDimension(dimensionId));
+  }
+
+  columnTop(dimensionId: DimensionId, x: number, z: number): ColumnTop {
+    try {
+      const dimension = world.getDimension(dimensionId);
+      const { maxY } = blockHeightRange(dimension);
+      // Rule B keeps fluids and other blocks the engine's top query skips (ADR 0276).
+      return dimension.getBlock({ x, y: maxY, z }) === undefined
+        ? { kind: "unreadable" }
+        : { kind: "top", y: maxY };
+    } catch {
+      return { kind: "unreadable" };
+    }
   }
 
   isAir(dimensionId: DimensionId, cell: Cell): boolean {
