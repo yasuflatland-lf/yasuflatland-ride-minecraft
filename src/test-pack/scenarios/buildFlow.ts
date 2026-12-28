@@ -3021,16 +3021,19 @@ export function buildTerrainStop(a: Arena): Promise<Outcome> {
       a.box(50, floor + 21, 50, 81, floor + 40, 81),
     ];
     const above = new BlockVolume(f.cell(0, 1, 0), f.cell(31, 40, 31));
-    const count = (type: string) =>
-      a.dim.getBlocks(above, { includeTypes: [type] }).getCapacity();
+    // getBlocks omits air in subchunks that hold no blocks, so read each cell.
+    const countIn = (volume: BlockVolume, type: string) => {
+      let found = 0;
+      for (const cell of volume.getBlockLocationIterator())
+        if (a.dim.getBlock(cell)?.typeId === type) found++;
+      return found;
+    };
+    const count = (type: string) => countIn(above, type);
     const total = 32 * 32 * 40;
     const selection = { min: f.cell(), max: f.cell(31, 0, 31) };
     const space = new BlockVolume(selection.min, f.cell(31, 40, 31));
     check(
-      a.dim
-        .getBlocks(space, { includeTypes: ["minecraft:air"] })
-        .getCapacity() ===
-        total + 32 * 32,
+      countIn(space, "minecraft:air") === total + 32 * 32,
       "Terrain stop fixture needs empty space",
     );
     // Selection saves the first point for restoration, so capture it before filling.
