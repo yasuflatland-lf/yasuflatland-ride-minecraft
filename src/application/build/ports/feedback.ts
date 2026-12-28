@@ -55,6 +55,11 @@ export type BuildMessage =
   | { readonly message: CountedMessage; readonly count: number }
   | { readonly message: "building"; readonly material: BlockState }
   | {
+      readonly message: "terrainProgress";
+      readonly count: number;
+      readonly pendingChunks: number;
+    }
+  | {
       readonly message: "undoDonePartial";
       readonly count: number;
       readonly skippedCount: number;

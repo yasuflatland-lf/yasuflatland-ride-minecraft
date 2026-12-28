@@ -97,6 +97,7 @@ export const BUILD_MESSAGE: Readonly<
   copied: "yasu_build.message.copied",
   editDone: "yasu_build.message.edit_done",
   terrainWaiting: "yasu_build.message.terrain_waiting",
+  terrainProgress: "yasu_build.message.terrain_progress",
   terrainDone: "yasu_build.message.terrain_done",
   terrainDimensionEnd: "yasu_build.message.terrain_dimension_end",
   terrainIdleEnd: "yasu_build.message.terrain_idle_end",

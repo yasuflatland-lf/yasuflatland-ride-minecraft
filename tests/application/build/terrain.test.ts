@@ -5,6 +5,7 @@ import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { ConfirmTerrain } from "../../../src/application/build/confirmTerrain";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { SetPoint } from "../../../src/application/build/setPoint";
+import { StopTerrain } from "../../../src/application/build/stopTerrain";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxFromSize, cellBox, cellsOf } from "../../../src/domain/build/box";
@@ -109,6 +110,75 @@ it("keeps the floor and clears everything above it to the world top, whichever p
       },
     ),
   );
+});
+
+it("starts a 40 by 40 removal and counts only blocks changed, including a late column", () => {
+  const e = setup();
+  const from = cellOf({ x: -20, y: top - 2, z: -20 });
+  const to = cellOf({ x: 19, y: top - 2, z: 19 });
+  const first = cellOf({ ...from, y: top });
+  const last = cellOf({ ...to, y: top - 1 });
+  e.world.put(first, stone);
+  e.world.put(last, dirt);
+  e.world.unreadableCells.add(cellKey(cellOf({ ...to, y: top })));
+  e.select(from, to);
+  removeAbove(e);
+  expect(e.session.isEditing).toBe(true);
+  e.jobs.step(0);
+  e.jobs.step(1);
+  expect(e.feedback.notices).toEqual([{ notice: "terrainWaiting", chunks: 1 }]);
+  expect(e.world.stateAt(overworld, first)).toEqual(AIR);
+  expect(e.world.stateAt(overworld, last)).toEqual(dirt);
+  expect(e.session.isEditing).toBe(true);
+  e.jobs.step(BUILD_SPEC.terrainProgressTicks);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "terrainProgress",
+    count: 1,
+    pendingChunks: 1,
+  });
+  e.world.unreadableCells.clear();
+  e.jobs.step(1 + BUILD_SPEC.terrainRetryTicks);
+  expect(e.session.isEditing).toBe(false);
+  expect(e.world.stateAt(overworld, last)).toEqual(AIR);
+  expect(e.feedback.messages.at(-1)).toMatchObject({
+    message: "editDoneCount",
+    count: 2,
+  });
+});
+
+it("stops a waiting removal before the chunk loads and sends no more progress", () => {
+  const e = setup();
+  const from = cellOf({ x: 0, y: top - 1, z: 0 });
+  const to = cellOf({ x: 1, y: top - 1, z: 0 });
+  const first = cellOf({ ...from, y: top });
+  const pending = cellOf({ ...to, y: top });
+  e.world.put(first, stone);
+  e.world.put(pending, stone);
+  e.world.unreadableCells.add(cellKey(pending));
+  e.select(from, to);
+  removeAbove(e);
+  e.jobs.step(0);
+  expect(e.feedback.notices).toEqual([{ notice: "terrainWaiting", chunks: 1 }]);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "terrainProgress",
+    count: 1,
+    pendingChunks: 1,
+  });
+
+  new StopTerrain(e.jobs, e.feedback).execute({ playerId, reason: "menu" });
+  expect(e.session.runningEdit).toBeUndefined();
+  expect(e.session.hasHistory).toBe(false);
+  e.world.unreadableCells.clear();
+  e.jobs.step(BUILD_SPEC.terrainRetryTicks);
+  e.jobs.step(BUILD_SPEC.terrainIdleTicks);
+  expect(e.world.stateAt(overworld, first)).toEqual(AIR);
+  expect(e.world.stateAt(overworld, pending)).toEqual(stone);
+  expect(e.feedback.messages).toEqual([
+    { message: "removing" },
+    { message: "terrainProgress", count: 1, pendingChunks: 1 },
+    { message: "editDoneCount", count: 1 },
+  ]);
+  expect(e.feedback.notices).toEqual([{ notice: "terrainWaiting", chunks: 1 }]);
 });
 
 it("keeps the original box selected after Remove above", () => {
@@ -233,10 +303,14 @@ it("uses the same terrain span for the refusal count, confirmation form and edit
           to: cellOf({ ...wide.max, y: taps.to.y }),
         });
         e.choose.execute({ playerId, op });
-        expect(e.feedback.messages.at(-1)).toMatchObject({
-          message: "tooLarge",
-          count: (x + limit) * z * layers,
-        });
+        if (op === "fillBelow") {
+          expect(e.feedback.messages.at(-1)).toMatchObject({
+            message: "tooLarge",
+            count: (x + limit) * z * layers,
+          });
+        } else {
+          expect(e.session.flow).toMatchObject({ kind: "terrainConfirm", op });
+        }
 
         e.session.confirmBox(selectionOf(overworld, box, stone), taps);
         e.choose.execute({ playerId, op });
@@ -286,7 +360,7 @@ it("uses the same terrain span for the refusal count, confirmation form and edit
   );
 });
 
-it("refuses a terrain operation exactly when either footprint side exceeds the limit", async () => {
+it("refuses only Fill below when either footprint side exceeds the limit", async () => {
   const limit = BUILD_SPEC.maxTerrainSide;
   const bottom = OVERWORLD_RANGE.minY;
   await fc.assert(
@@ -309,11 +383,11 @@ it("refuses a terrain operation exactly when either footprint side exceeds the l
         e.choose.execute({ playerId, op });
         expect(e.world.writes).toBe(0);
         expect(e.session.isEditing).toBe(false);
-        if (length > limit) {
+        if (op === "fillBelow" && length > limit) {
           expect(e.session.flow).toBe(flow);
           expect(e.feedback.messages.at(-1)).toMatchObject({
             message: "tooLarge",
-            count: length * width * (op === "fillBelow" ? 1 : top - bottom),
+            count: length * width,
           });
         } else {
           expect(e.session.flow).toMatchObject({ kind: "terrainConfirm", op });
@@ -546,6 +620,11 @@ it("budgets scans and writes together on a maximum-size fill", () => {
   e.jobs.step(0);
   expect(e.world.writes).toBe(BUILD_SPEC.blocksPerTick / 2);
   expect(e.session.isEditing).toBe(true);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "terrainProgress",
+    count: e.world.writes,
+    pendingChunks: 0,
+  });
   e.drain();
   expect(e.world.writes).toBe(32 * 32 * (top - OVERWORLD_RANGE.minY + 1));
 });

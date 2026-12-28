@@ -26,6 +26,7 @@ const {
   blocksPerTick,
   terrainRetryTicks: retry,
   terrainIdleTicks: idle,
+  terrainProgressTicks: progress,
 } = BUILD_SPEC;
 const change = (x: number) => ({
   cell: cellOf({ x, y: 0, z: 0 }),
@@ -51,6 +52,106 @@ function setup(plan: EditPlan, pendingChunks?: () => number) {
   );
   return { jobs, repo, session, feedback, world, players };
 }
+
+it("reports changed blocks and current pending chunks on interval ticks, including during sleep", () => {
+  let chunks = 7;
+  const { jobs, session, feedback, world } = setup(
+    [change(0), change(1), WAIT_STEP, change(2)],
+    () => chunks,
+  );
+  session.tapBlock(
+    overworld,
+    change(0).cell,
+    change(0).after,
+    world.heightRange(overworld),
+  );
+  world.refusedCells.add(cellKey(change(1).cell));
+  jobs.step(progress - 1);
+  expect(feedback.messages).toEqual([]);
+  chunks = 5;
+  jobs.step(progress);
+  jobs.step(progress + 1);
+  expect(feedback.messages).toEqual([
+    { message: "terrainProgress", count: 1, pendingChunks: 5 },
+  ]);
+  jobs.step(2 * progress);
+  expect(feedback.messages.at(-1)).toEqual({
+    message: "editDoneCount",
+    count: 2,
+  });
+});
+
+it("reports running jobs after a full tick budget and only while the action bar is free", () => {
+  let steps = 0;
+  function* plan(): EditPlan {
+    while (true) {
+      steps++;
+      yield SCAN_STEP;
+    }
+  }
+  const pending = vi.fn(() => 3);
+  const { jobs, session, feedback, world } = setup(plan(), pending);
+  jobs.step(progress);
+  expect(feedback.messages).toEqual([]);
+  const range = world.heightRange(overworld);
+  session.tapBlock(overworld, change(0).cell, change(0).after, range);
+  session.tapAir(cellOf({ x: 2, y: 0, z: 2 }), range);
+  expect(session.flow.kind).toBe("baseHeight");
+  jobs.step(2 * progress);
+  expect(feedback.messages).toEqual([]);
+  expect(pending).not.toHaveBeenCalled();
+  session.confirmLiveHeight();
+  jobs.step(3 * progress);
+  expect(steps).toBe(3 * blocksPerTick);
+  expect(feedback.messages).toEqual([
+    { message: "terrainProgress", count: 0, pendingChunks: 3 },
+  ]);
+});
+
+it("shows no progress for an unwatched job in build mode", () => {
+  const { jobs, session, feedback, world } = setup([WAIT_STEP]);
+  session.tapBlock(
+    overworld,
+    change(0).cell,
+    change(0).after,
+    world.heightRange(overworld),
+  );
+  jobs.step(progress);
+  expect(session.isEditing).toBe(true);
+  expect(feedback.messages).toEqual([]);
+});
+
+it("isolates progress failures and skips jobs dropped on the interval tick", () => {
+  function fail(): never {
+    throw new Error("unavailable");
+  }
+  const { jobs, repo, feedback, world } = setup([WAIT_STEP], fail);
+  const range = world.heightRange(overworld);
+  repo
+    .getOrCreate(owner)
+    .tapBlock(overworld, change(0).cell, change(0).after, range);
+  const delivery = vi
+    .spyOn(feedback, "showMessage")
+    .mockImplementationOnce(fail);
+  for (const name of ["failedDelivery", "dropped", "other"]) {
+    const playerId = asPlayerId(name);
+    const session = repo.getOrCreate(playerId);
+    session.tapBlock(overworld, change(0).cell, change(0).after, range);
+    session.beginEdit();
+    const plan: EditPlan =
+      name === "dropped"
+        ? { [Symbol.iterator]: () => ({ next: fail }) }
+        : [WAIT_STEP];
+    jobs.start(playerId, overworld, plan, "irreversible", {}, undefined, {
+      pendingChunks: () => 4,
+    });
+  }
+  jobs.step(progress);
+  expect(delivery.mock.calls.map(([id]) => id)).toEqual([
+    asPlayerId("failedDelivery"),
+    asPlayerId("other"),
+  ]);
+});
 
 it("gives all unused steps to another job and resumes on the first eligible tick", () => {
   const turn = fc.record({

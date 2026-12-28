@@ -21,6 +21,7 @@ import type { UndoEntry } from "../../domain/build/history/history";
 import type { BuildSession } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../domain/build/spec";
+import { showsTerrainProgress } from "../../domain/build/terrain/progress";
 import { cellKey, cellOf } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { attempt } from "../shared/isolated";
@@ -125,6 +126,26 @@ export class EditJobs {
           this.run(job, session, budget, share),
         );
       }
+    }
+    if (tick % BUILD_SPEC.terrainProgressTicks === 0) this.reportProgress();
+  }
+
+  private reportProgress(): void {
+    for (const job of this.jobs) {
+      const { watch, playerId, tally } = job;
+      if (!watch) continue;
+      const session = this.repo.get(playerId);
+      if (!session || !showsTerrainProgress(session)) continue;
+      attempt(
+        () =>
+          this.feedback.showMessage(playerId, {
+            message: "terrainProgress",
+            count: tally.changed,
+            pendingChunks: watch.pendingChunks(),
+          }),
+        this.log,
+        () => `build edit progress for ${playerId} failed`,
+      );
     }
   }
 

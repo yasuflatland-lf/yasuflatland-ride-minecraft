@@ -44,11 +44,12 @@ export const BUILD_SPEC = Object.freeze({
   maxCopyVolume: 32_768, // largest selection copy accepts; copy reads in one tick
   fillCommandLimit: 32_768, // blocks per engine fill command
   structureAxisLimit: { x: 64, y: 384, z: 64 } as const, // engine maximum per axis (ADR 0243)
-  maxTerrainSide: 32, // longest x or z side a terrain operation accepts (ADR 0233)
+  maxTerrainSide: 32, // longest x or z side Fill below accepts (ADR 0276)
   // Waiting jobs sleep between probes to avoid checking unloaded chunks every tick.
   terrainRetryTicks: ticks(20),
   // End after five minutes without a block change so forgotten jobs cannot erase later builds.
   terrainIdleTicks: ticks(6_000),
+  terrainProgressTicks: ticks(20),
   blocksPerTick: 4_096, // changes applied per tick across all edit jobs
   undoDepth: 10, // total history entries per player across all kinds
   modeEnterTicks: ticks(6), // ticks to enter build mode (ADR 0178 Decision 3)

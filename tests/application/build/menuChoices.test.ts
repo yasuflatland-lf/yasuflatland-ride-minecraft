@@ -504,12 +504,12 @@ it.each([OVERWORLD_RANGE.maxY, 511, 127, 255])(
   },
 );
 
-it("ends the shape menu when the terrain area exceeds the side limit", () => {
+it("ends the shape menu when Fill below exceeds the side limit", () => {
   const { session, choices, cases } = setupMenuChoices();
   select(session, from, cellOf({ ...from, x: 32 }));
   choices.openShapeMenu(playerId, tick);
   const shown = session.flow;
-  expect(choices.chooseShape(playerId, "removeAbove", tick)).toBe("done");
+  expect(choices.chooseShape(playerId, "fillBelow", tick)).toBe("done");
   expect(session.flow).toBe(shown);
   expect(choices.openTerrainConfirm(playerId)).toBeUndefined();
   expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();

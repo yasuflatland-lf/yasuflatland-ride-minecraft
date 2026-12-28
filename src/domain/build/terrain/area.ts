@@ -22,7 +22,8 @@ export function terrainSides(area: CellBox): { x: number; z: number } {
   return { x, z };
 }
 
-export function fitsTerrainLimit(area: CellBox): boolean {
+export function fitsTerrainLimit(op: TerrainOp, area: CellBox): boolean {
+  if (op === "removeAbove") return true;
   const sides = terrainSides(area);
   return (
     sides.x <= BUILD_SPEC.maxTerrainSide && sides.z <= BUILD_SPEC.maxTerrainSide

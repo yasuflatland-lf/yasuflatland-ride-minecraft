@@ -2504,7 +2504,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
-    name: "build_remove_above_too_large",
+    name: "build_remove_above_wide",
     file: "buildFlow",
     ticks: 120,
     features: ["build"],
