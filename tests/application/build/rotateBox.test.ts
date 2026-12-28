@@ -356,29 +356,37 @@ it("preserves the selection on either capture refusal and discards the union sna
   }
 });
 
-it("checks union size before busy and busy before protection", () => {
-  const thin = cellBox(origin, cellOf({ x: 63, y: 79, z: 0 }));
-  expect(volume(thin)).toBeLessThan(BUILD_SPEC.maxCopyVolume);
-  for (const box of [thin, wideBox]) {
-    const e = setup(box);
-    e.session.beginEdit();
-    const before = structuredClone(e.session);
-    const mayEdit = vi.spyOn(e.world, "mayEdit");
-    const oversized = box === thin;
-    expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
-      oversized ? "refused" : "busy",
-    );
-    expect(e.feedback.messages.at(-1)).toEqual({
-      message: oversized ? "rotateTooLarge" : "busy",
-      count: oversized ? volume(planRotationAboutCenter(box).union) : undefined,
-    });
-    expect(mayEdit).not.toHaveBeenCalled();
-    expect(e.structures.calls).toEqual([]);
-    expect(e.structures.live.size).toBe(0);
-    expect(e.world.writes).toBe(0);
-    expect(e.session).toEqual(before);
-  }
-});
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "checks union size before busy and busy before protection (%s)",
+  (run, message) => {
+    const thin = cellBox(origin, cellOf({ x: 63, y: 79, z: 0 }));
+    expect(volume(thin)).toBeLessThan(BUILD_SPEC.maxCopyVolume);
+    for (const box of [thin, wideBox]) {
+      const e = setup(box);
+      e.session.beginEdit(run);
+      const before = structuredClone(e.session);
+      const mayEdit = vi.spyOn(e.world, "mayEdit");
+      const oversized = box === thin;
+      expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
+        oversized ? "refused" : "busy",
+      );
+      expect(e.feedback.messages.at(-1)).toEqual({
+        message: oversized ? "rotateTooLarge" : message,
+        count: oversized
+          ? volume(planRotationAboutCenter(box).union)
+          : undefined,
+      });
+      expect(mayEdit).not.toHaveBeenCalled();
+      expect(e.structures.calls).toEqual([]);
+      expect(e.structures.live.size).toBe(0);
+      expect(e.world.writes).toBe(0);
+      expect(e.session).toEqual(before);
+    }
+  },
+);
 
 it("ignores idle, incomplete and other-dimension selections", () => {
   for (const kind of ["idle", "point1", "selected"] as const) {

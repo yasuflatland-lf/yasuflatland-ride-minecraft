@@ -21,6 +21,7 @@ import type { UndoEntry } from "../../domain/build/history/history";
 import type { BuildSession } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../domain/build/spec";
+import { showsTerrainProgress } from "../../domain/build/terrain/progress";
 import { cellKey, cellOf } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { attempt } from "../shared/isolated";
@@ -121,18 +122,51 @@ export class EditJobs {
           this.drop(job);
           continue;
         }
-        this.repo.update(session, () => {
-          const succeeded = attempt(
-            () => this.run(job, session, budget, share),
-            this.log,
-            () => `build edit job for ${job.playerId} failed`,
-          );
-          if (!succeeded && this.jobs.includes(job)) {
-            this.failJob(job, session);
-          }
-        });
+        this.updateJob(job, session, () =>
+          this.run(job, session, budget, share),
+        );
       }
     }
+    if (tick % BUILD_SPEC.terrainProgressTicks === 0) this.reportProgress();
+  }
+
+  private reportProgress(): void {
+    for (const job of this.jobs) {
+      const { watch, playerId, tally } = job;
+      if (!watch) continue;
+      const session = this.repo.get(playerId);
+      if (!session || !showsTerrainProgress(session)) continue;
+      attempt(
+        () =>
+          this.feedback.showMessage(playerId, {
+            message: "terrainProgress",
+            count: tally.changed,
+            pendingChunks: watch.pendingChunks(),
+          }),
+        this.log,
+        () => `build edit progress for ${playerId} failed`,
+      );
+    }
+  }
+
+  stopTerrain(playerId: PlayerId): number | undefined {
+    const session = this.repo.get(playerId);
+    if (session?.runningEdit !== "terrain") return undefined;
+    const job = this.jobs.find((job) => job.playerId === playerId);
+    if (!job) return undefined;
+    this.updateJob(job, session, () => this.finishJob(job, session, "stopped"));
+    return job.tally.changed;
+  }
+
+  private updateJob(job: Job, session: BuildSession, change: () => void): void {
+    this.repo.update(session, () => {
+      const succeeded = attempt(
+        change,
+        this.log,
+        () => `build edit job for ${job.playerId} failed`,
+      );
+      if (!succeeded && this.jobs.includes(job)) this.failJob(job, session);
+    });
   }
 
   private run(
@@ -221,7 +255,7 @@ export class EditJobs {
   private finishJob(
     job: Job,
     session: BuildSession,
-    reason: "done" | "idle" = "done",
+    reason: "done" | "idle" | "stopped" = "done",
   ): void {
     this.drop(job);
     session.finishEdit(recordOf(job), job.kind);
@@ -236,6 +270,7 @@ export class EditJobs {
       this.log,
       () => `build edit unstuck for ${job.playerId} failed`,
     );
+    if (reason === "stopped") return;
     if (reason === "idle") {
       this.notice(job, { notice: "terrainIdleEnd", count: job.tally.changed });
       return;

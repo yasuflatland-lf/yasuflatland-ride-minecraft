@@ -1,5 +1,6 @@
 import {
   type BlockPermutation,
+  BlockVolume,
   InputMode,
   ItemStack,
   type Player,
@@ -68,7 +69,7 @@ import {
   TEST_TAP_TARGET_EVENT,
 } from "../../infrastructure/build/testHooks/identifiers";
 import { LAID_BLOCK_TAG } from "../../infrastructure/shared/identifiers";
-import { type Arena, wait } from "../arena";
+import { type Arena, wait, waitUntil } from "../arena";
 import {
   SETUP_LIMIT_TICKS,
   SETUP_POLL_TICKS,
@@ -153,15 +154,16 @@ export async function withBuilder(
   const query = async <T extends Reply | BuildState = Reply>(
     event: string,
     message: string,
+    expectedReplies = 1,
   ): Promise<T> => {
     responses.length = 0;
     system.sendScriptEvent(event, message);
     for (let tick = 0; tick < 220; tick++) {
       await wait(1);
-      const response = responses.at(-1);
-      if (response) {
+      const response = expectedReplies === 2 ? responses[0] : responses.at(-1);
+      if (response && responses.length >= expectedReplies) {
         check(
-          !("timedOut" in response && response.timedOut),
+          !responses.some((reply) => "timedOut" in reply && reply.timedOut),
           `edit timed out: ${message}`,
         );
         return response as T;
@@ -265,6 +267,19 @@ export async function withBuilder(
       }
       return edit(`menu ${menu} ${id}`);
     },
+    confirmAndStopTerrain: async (hasRemovedStone: () => boolean) => {
+      system.sendScriptEvent(
+        TEST_EDIT_EVENT,
+        `${player.id} menu terrain confirm`,
+      );
+      check(
+        await waitUntil(20, hasRemovedStone),
+        "Remove above did not clear any stone within 20 ticks of confirmation",
+      );
+      await wait(1);
+      // Stop replies immediately. Confirmation polls until the edit settles.
+      return query(TEST_EDIT_EVENT, `${player.id} menu utility stopTerrain`, 2);
+    },
     mode: () => query(TEST_MODE_EVENT, player.name),
     hold: (wand: boolean) =>
       inventory.setItem(
@@ -321,6 +336,7 @@ type Fixture = {
   pressBlock(cell: Cell, face: BlockFace, quietTicks: number): Promise<Reply>;
   holdControl(typeId: string): void;
   menu(menu: string, id: string): Promise<Reply>;
+  confirmAndStopTerrain(hasRemovedStone: () => boolean): Promise<Reply>;
   mode(): Promise<Reply>;
   state(): Promise<BuildState>;
   switchItem(wand?: boolean): Promise<void>;
@@ -2993,6 +3009,76 @@ export function buildRemoveAbove(a: Arena): Promise<Outcome> {
       );
     } finally {
       chest.getComponent("minecraft:inventory")?.container?.clearAll();
+    }
+  });
+}
+
+export function buildTerrainStop(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const floor = a.gy + 8;
+    const slabs = [
+      a.box(50, floor, 50, 81, floor + 20, 81),
+      a.box(50, floor + 21, 50, 81, floor + 40, 81),
+    ];
+    const above = new BlockVolume(f.cell(0, 1, 0), f.cell(31, 40, 31));
+    const count = (type: string) =>
+      a.dim.getBlocks(above, { includeTypes: [type] }).getCapacity();
+    const total = 32 * 32 * 40;
+    const selection = { min: f.cell(), max: f.cell(31, 0, 31) };
+    const space = new BlockVolume(selection.min, f.cell(31, 40, 31));
+    check(
+      a.dim
+        .getBlocks(space, { includeTypes: ["minecraft:air"] })
+        .getCapacity() ===
+        total + 32 * 32,
+      "Terrain stop fixture needs empty space",
+    );
+    // Selection saves the first point for restoration, so capture it before filling.
+    f.block(selection.min);
+    try {
+      for (const slab of slabs) a.dim.runCommand(`fill ${slab} stone`);
+      check(
+        count("minecraft:stone") === total,
+        "Terrain stop fixture is incomplete",
+      );
+      await f.select(selection.max, false);
+      const chosen = await f.menu("shape", "removeAbove");
+      check(
+        chosen.offered === true && chosen.flow.kind === "terrainConfirm",
+        "Remove above did not ask for confirmation",
+      );
+      // The first column reaches the stone before any later column is scanned.
+      const first = f.cell(0, 40, 0);
+      const last = f.cell(31, 40, 31);
+      const stopped = await f.confirmAndStopTerrain(
+        () => a.dim.getBlock(first)?.typeId === "minecraft:air",
+      );
+      check(
+        stopped.offered === true && stopped.message === "editDoneCount",
+        "Stop was not accepted",
+      );
+      checkSelection(stopped, selection, "Stop");
+      check(
+        a.dim.getBlock(f.cell(0, 1, 0))?.typeId === "minecraft:air" &&
+          a.dim.getBlock(last)?.typeId === "minecraft:stone",
+        "Stop should leave the first column clear and the last column intact",
+      );
+      const removed = count("minecraft:air");
+      check(
+        removed > 0 && removed < total,
+        `Expected partial removal, got ${removed}`,
+      );
+      check(stopped.count === removed, "Stop reported the wrong count");
+      const fill = await f.menu("shape", "fill");
+      check(
+        fill.offered === true &&
+          fill.message === "editDoneCount" &&
+          fill.count === 0,
+        "Fill did not finish after Stop",
+      );
+      checkSelection(fill, selection, "Fill after Stop");
+    } finally {
+      for (const slab of slabs) a.dim.runCommand(`fill ${slab} air`);
     }
   });
 }

@@ -159,6 +159,7 @@ export function menuCasesFor(
       ),
     },
     confirmTerrain: { execute: vi.fn() },
+    stopTerrain: { execute: vi.fn() },
     copy: { execute: vi.fn() },
     endPasting: {
       execute: vi.fn((cmd) =>

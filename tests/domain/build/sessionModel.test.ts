@@ -17,7 +17,11 @@ import {
 } from "../../../src/domain/build/clipboard/clipboard";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { BuildSession, isEditRefusal } from "../../../src/domain/build/session";
+import {
+  BuildSession,
+  type EditRun,
+  isEditRefusal,
+} from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import {
   type StructureHandle,
@@ -32,6 +36,7 @@ import { stone } from "../../support/buildValues";
 const dimensionId = asDimensionId("minecraft:overworld");
 
 interface Model {
+  runningEdit?: EditRun;
   created: StructureHandle[];
   released: Set<StructureHandle>;
   consumed: StructureHandle[];
@@ -66,6 +71,8 @@ function command(
     toString: () => name,
     run(model, session) {
       apply(session, model);
+      expect(session.runningEdit).toBe(model.runningEdit);
+      expect(session.isEditing).toBe(model.runningEdit !== undefined);
       drain(model, session);
       if (session.flow.kind !== "idle")
         expect(session.isInBuildMode).toBe(true);
@@ -86,6 +93,25 @@ const release = command("release", (s) => {
     expect(s.confirmedBox).toBeUndefined();
   }
 });
+
+const editCommands = fc.constantFrom(
+  ...(["edit", "terrain"] as const).map((run) =>
+    command(`beginEdit(${run})`, (session, model) => {
+      expect(session.beginEdit(run)).toBe(
+        model.runningEdit ? "busy" : undefined,
+      );
+      model.runningEdit ??= run;
+    }),
+  ),
+  command("abortEdit", (session, model) => {
+    session.abortEdit();
+    model.runningEdit = undefined;
+  }),
+  command("finishEdit", (session, model) => {
+    session.finishEdit({ dimensionId, changes: [] }, "irreversible");
+    model.runningEdit = undefined;
+  }),
+);
 
 const actions = fc.constantFrom(
   command("loadStructure", (s) =>
@@ -226,7 +252,18 @@ const edit = cell.map((c) =>
 
 // Give edits enough weight to exercise eviction within 30 commands.
 const commands = fc.commands(
-  [actions, actions, taps, confirmBox, aimHeight, copy, snapshot, edit],
+  [
+    actions,
+    actions,
+    taps,
+    confirmBox,
+    aimHeight,
+    copy,
+    snapshot,
+    edit,
+    editCommands,
+    editCommands,
+  ],
   {
     maxCommands: 30,
     size: "max",
@@ -354,8 +391,10 @@ it("keeps paste aiming, undo depth and structure ownership consistent across ses
       const session = new BuildSession(asPlayerId("builder"));
       fc.modelRun(() => ({ model, real: session }), sequence);
 
-      if (session.isEditing)
+      if (session.isEditing) {
         session.finishEdit({ dimensionId, changes: [] }, "irreversible");
+        model.runningEdit = undefined;
+      }
       let depth = 0;
       while (undoAndDiscard(session, model)) {
         depth++;
@@ -367,6 +406,8 @@ it("keeps paste aiming, undo depth and structure ownership consistent across ses
       expect(session.clipboard).toBeUndefined();
       expect(session.confirmedBox).toBeUndefined();
       session.clearHistory();
+      expect(session.runningEdit).toBe(model.runningEdit);
+      expect(session.isEditing).toBe(model.runningEdit !== undefined);
       drain(model, session);
       expect([...model.released, ...model.consumed].sort()).toEqual(
         model.created.sort(),

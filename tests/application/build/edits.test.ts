@@ -341,6 +341,15 @@ describe("edit use cases", () => {
       "busy",
       "busy",
     ]);
+    const session = env.repo.getOrCreate(playerId);
+    session.abortEdit();
+    session.beginEdit("terrain");
+    env.fill.execute({ playerId, style: "fill" });
+    env.undo.execute({ playerId });
+    expect(env.feedback.messages.slice(-2).map((m) => m.message)).toEqual([
+      "busyTerrain",
+      "busyTerrain",
+    ]);
   });
 
   it("refuses a selection larger than the edit limit", () => {

@@ -1,4 +1,4 @@
-import type { BuildSession } from "../../domain/build/session";
+import { type BuildSession, busyMessageOf } from "../../domain/build/session";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildFeedback } from "./ports/feedback";
@@ -15,7 +15,9 @@ export function beginCheckedEdit(
   }
   const refusal = session.beginEdit();
   if (refusal) {
-    feedback.showMessage(playerId, { message: refusal });
+    feedback.showMessage(playerId, {
+      message: busyMessageOf(session.runningEdit),
+    });
     return false;
   }
   return true;

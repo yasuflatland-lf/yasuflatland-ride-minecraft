@@ -1,4 +1,5 @@
 import { borrowedClipboard } from "../../domain/build/clipboard/clipboard";
+import { busyMessageOf } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildFeedback } from "./ports/feedback";
@@ -43,7 +44,9 @@ export class LoadStructure {
       if (typed && result === "loaded") this.memory.noteTyped(info.name);
     });
     if (result === "busy")
-      this.feedback.showMessage(playerId, { message: "busy" });
+      this.feedback.showMessage(playerId, {
+        message: busyMessageOf(session.runningEdit),
+      });
     else this.survey.begin(playerId);
     return result;
   }

@@ -251,33 +251,39 @@ it("releases a failed snapshot only after a successful retry", () => {
   );
 });
 
-it("still sends cell records through edit jobs and keeps busy and empty refusals", () => {
-  const cell = cellOf({ x: 0, y: 64, z: 0 });
-  const e = setup(cellBox(cell, cell));
-  e.session.takeUndo();
-  e.structures.discard(e.handle);
-  e.structures.calls.length = 0;
-  const after = blockStateOf("minecraft:stone");
-  e.world.put(cell, after);
-  e.session.finishEdit(
-    { dimensionId: overworld, changes: [{ cell, before: AIR, after }] },
-    "undoable",
-  );
-  e.session.beginEdit();
-  e.undo.execute({ playerId });
-  expect(e.feedback.messages.at(-1)?.message).toBe("busy");
-  expect(e.session.hasHistory).toBe(true);
-  e.session.finishEdit({ dimensionId: overworld, changes: [] }, "undo");
-  e.undo.execute({ playerId });
-  expect(e.session.isEditing).toBe(true);
-  expect(e.world.stateAt(overworld, cell)).toEqual(after);
-  e.jobs.step(0);
-  expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
-  expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
-  expect(e.structures.calls).toEqual([]);
-  e.undo.execute({ playerId });
-  expect(e.feedback.messages.at(-1)?.message).toBe("nothingToUndo");
-});
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "still sends cell records through edit jobs and keeps busy and empty refusals (%s)",
+  (run, message) => {
+    const cell = cellOf({ x: 0, y: 64, z: 0 });
+    const e = setup(cellBox(cell, cell));
+    e.session.takeUndo();
+    e.structures.discard(e.handle);
+    e.structures.calls.length = 0;
+    const after = blockStateOf("minecraft:stone");
+    e.world.put(cell, after);
+    e.session.finishEdit(
+      { dimensionId: overworld, changes: [{ cell, before: AIR, after }] },
+      "undoable",
+    );
+    e.session.beginEdit(run);
+    e.undo.execute({ playerId });
+    expect(e.feedback.messages.at(-1)?.message).toBe(message);
+    expect(e.session.hasHistory).toBe(true);
+    e.session.finishEdit({ dimensionId: overworld, changes: [] }, "undo");
+    e.undo.execute({ playerId });
+    expect(e.session.isEditing).toBe(true);
+    expect(e.world.stateAt(overworld, cell)).toEqual(after);
+    e.jobs.step(0);
+    expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
+    expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
+    expect(e.structures.calls).toEqual([]);
+    e.undo.execute({ playerId });
+    expect(e.feedback.messages.at(-1)?.message).toBe("nothingToUndo");
+  },
+);
 
 it("retries a blocked newest snapshot before older snapshot and cell entries", () => {
   const cell = cellOf({ x: 0, y: 64, z: 0 });

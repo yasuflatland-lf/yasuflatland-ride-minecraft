@@ -30,7 +30,12 @@ import {
   tapAir,
   tapBlock,
 } from "./flow/heightFlow";
-import { closeBuildMenu, openBuildMenu, shapeMenu } from "./flow/menu";
+import {
+  closeBuildMenu,
+  type EditRun,
+  openBuildMenu,
+  shapeMenu,
+} from "./flow/menu";
 import {
   afterPaste,
   beginPasteAim,
@@ -96,6 +101,14 @@ function selectionStart(
     : Object.freeze({ dimensionId, cell, material });
 }
 
+export type { EditRun } from "./flow/menu";
+
+export function busyMessageOf(
+  run: EditRun | undefined,
+): "busy" | "busyTerrain" {
+  return run === "terrain" ? "busyTerrain" : "busy";
+}
+
 type EditRefusal = "busy" | "nothingToUndo";
 
 /** Distinguishes an undo refusal from a history entry. */
@@ -111,7 +124,7 @@ export class BuildSession {
   private currentMode: BuildMode = MODE_OFF;
   private history: UndoHistory = EMPTY_HISTORY;
   private readonly released = new Set<StructureHandle>();
-  private editing = false;
+  private currentEdit: EditRun | undefined;
   private undoHintTaken = false;
 
   constructor(readonly playerId: PlayerId) {}
@@ -205,7 +218,7 @@ export class BuildSession {
   openSelectionMenu() {
     const flow = this.currentFlow;
     if (flow.kind !== "selected" || flow.menuLevel !== "root") return [];
-    const entries = shapeMenu(flow);
+    const entries = shapeMenu(flow, this.runningEdit);
     this.transition(
       Object.freeze({ ...withoutStepBack(flow), rootShown: true }),
     );
@@ -517,8 +530,12 @@ export class BuildSession {
     return this.currentMode.active;
   }
 
+  get runningEdit(): EditRun | undefined {
+    return this.currentEdit;
+  }
+
   get isEditing(): boolean {
-    return this.editing;
+    return this.runningEdit !== undefined;
   }
 
   clearSelection(): void {
@@ -534,18 +551,18 @@ export class BuildSession {
   }
 
   /** Marks an edit as running; "busy" if one already is. */
-  beginEdit(): "busy" | undefined {
-    if (this.editing) return "busy";
-    this.editing = true;
+  beginEdit(run: EditRun = "edit"): "busy" | undefined {
+    if (this.isEditing) return "busy";
+    this.currentEdit = run;
     return undefined;
   }
 
   abortEdit(): void {
-    this.editing = false;
+    this.currentEdit = undefined;
   }
 
   finishEdit(record: EditRecord, kind: EditKind): void {
-    this.editing = false;
+    this.currentEdit = undefined;
     if (kind === "undoable") this.addHistory({ kind: "cells", record });
   }
 
@@ -590,7 +607,7 @@ export class BuildSession {
 
   /** The last entry, removed from the history, or a refusal ("busy" while editing). */
   takeUndo(): UndoEntry | "busy" | "nothingToUndo" {
-    if (this.editing) return "busy";
+    if (this.isEditing) return "busy";
     const { entry, rest } = takeLast(this.history);
     if (!entry) return "nothingToUndo";
     this.history = rest;

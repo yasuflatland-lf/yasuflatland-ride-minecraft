@@ -63,12 +63,15 @@ it("creates no session for a missing name", () => {
   expect(repo.get(playerId)).toBeUndefined();
   expect(feedback.messages).toEqual([{ message: "structureNotFound" }]);
 });
-it("reports an ongoing edit", () => {
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)("reports an ongoing edit (%s)", (run, message) => {
   const { repo, feedback, load, memory } = setup();
-  repo.getOrCreate(playerId).beginEdit();
+  repo.getOrCreate(playerId).beginEdit(run);
   expect(load.execute({ playerId, typed: true, name: "house" })).toBe("busy");
   expect(memory.noteTyped).not.toHaveBeenCalled();
-  expect(feedback.messages).toEqual([{ message: "busy" }]);
+  expect(feedback.messages).toEqual([{ message }]);
 });
 
 it("uses the default front and keeps the remembered lift when the front is unset", () => {

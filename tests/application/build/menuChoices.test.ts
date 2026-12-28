@@ -43,6 +43,7 @@ import { from, setupMenuChoices, to } from "./fakes/menuChoices";
 const command = { playerId };
 const tick = 17;
 const shapeRoutes = {
+  stopTerrain: ["stopTerrain", { playerId, reason: "menu" }],
   fill: ["confirmShape", { playerId, style: "fill" }],
   frame: ["confirmShape", { playerId, style: "frame" }],
   faces: ["confirmShape", { playerId, style: "faces" }],
@@ -183,13 +184,35 @@ it("dispatches only offered shape choices and follows the resulting flow", async
           prepare,
           "chooseShape",
           (flow) =>
-            [...shapeMenu(flow), ...buildMenu(flow)].map(({ id }) => id),
+            [...shapeMenu(flow, undefined), ...buildMenu(flow)].map(
+              ({ id }) => id,
+            ),
           shapeRoutes,
         );
         expectDispatch(prepare, "chooseContents", [], contentsRoutes);
       },
     ),
   );
+});
+
+it("routes Stop from both menus only while a terrain edit runs", () => {
+  const { session, cases, choices } = setupMenuChoices();
+  const flow = session.flow;
+  session.beginEdit("terrain");
+  expect(choices.openShapeMenu(playerId, tick)[0]?.id).toBe("stopTerrain");
+  const opened = session.flow;
+  expect(choices.tryChooseShape(playerId, "stopTerrain", tick)).toBe("done");
+  expect(session.flow).toBe(opened);
+  expect(choices.chooseUtility(playerId, "stopTerrain")).toBe(true);
+  expect(cases.stopTerrain.execute.mock.calls).toEqual([
+    [{ playerId, reason: "menu" }],
+    [{ playerId, reason: "menu" }],
+  ]);
+  session.abortEdit();
+  expect(choices.tryChooseShape(playerId, "stopTerrain", tick)).toBeUndefined();
+  expect(choices.chooseUtility(playerId, "stopTerrain")).toBe(false);
+  expect(cases.stopTerrain.execute).toHaveBeenCalledTimes(2);
+  expect(session.flow.kind).toBe(flow.kind);
 });
 
 it("ends stale shape choices in every flow outside the selection menus", () => {

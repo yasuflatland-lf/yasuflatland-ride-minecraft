@@ -25,6 +25,7 @@ export type PlainMessage =
   | "noSelection"
   | "roofAboveWorld"
   | "busy"
+  | "busyTerrain"
   | "noClipboard"
   | "noGround"
   | "spawnGlassRefused"
@@ -54,6 +55,11 @@ export type BuildMessage =
   | { readonly message: CountedMessage; readonly count: number }
   | { readonly message: "building"; readonly material: BlockState }
   | {
+      readonly message: "terrainProgress";
+      readonly count: number;
+      readonly pendingChunks: number;
+    }
+  | {
       readonly message: "undoDonePartial";
       readonly count: number;
       readonly skippedCount: number;
@@ -76,7 +82,10 @@ export type BuildMode =
 
 export type BuildNotice =
   | Readonly<{ notice: "terrainWaiting"; chunks: number }>
-  | Readonly<{ notice: "terrainDone" | "terrainIdleEnd"; count: number }>;
+  | Readonly<{
+      notice: "terrainDone" | "terrainIdleEnd" | "terrainDimensionEnd";
+      count: number;
+    }>;
 
 export interface BuildFeedback {
   showNotice(playerId: PlayerId, notice: BuildNotice): void;

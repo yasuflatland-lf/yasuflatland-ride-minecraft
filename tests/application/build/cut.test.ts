@@ -429,7 +429,7 @@ it.each([false, true])(
   },
 );
 
-it.each(["tooLarge", "busy"] as const)(
+it.each(["tooLarge", "busy", "busyTerrain"] as const)(
   "preserves the selection and old clipboard when Cut reports %s",
   (refusal) => {
     const e = setup();
@@ -450,7 +450,8 @@ it.each(["tooLarge", "busy"] as const)(
     e.session.confirmTappedSpan(OVERWORLD_RANGE);
     const flow = e.session.flow;
     expect(flow.kind).toBe("selected");
-    if (refusal === "busy") e.session.beginEdit();
+    if (refusal !== "tooLarge")
+      e.session.beginEdit(refusal === "busyTerrain" ? "terrain" : "edit");
     e.choose.execute({ playerId, kind: "cut" });
     expect(e.feedback.messages.at(-1)?.message).toBe(refusal);
     expect(e.session.flow).toBe(flow);
