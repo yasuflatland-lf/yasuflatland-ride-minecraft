@@ -1,8 +1,11 @@
 import { isOpenBlock } from "../../shared/keptBlocks";
 
-export function isFillable(
+export type CellRead = "unreadable" | "open" | "barrier";
+
+export function readForFill(
   typeId: string | undefined,
   mayEdit: () => boolean,
-): boolean {
-  return typeId !== undefined && isOpenBlock(typeId) && mayEdit();
+): CellRead {
+  if (typeId === undefined) return "unreadable";
+  return isOpenBlock(typeId) && mayEdit() ? "open" : "barrier";
 }

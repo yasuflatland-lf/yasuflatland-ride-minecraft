@@ -43,3 +43,16 @@ it("returns each item once with its chunk's first coordinates as the probe", () 
     },
   );
 });
+
+it("restores a whole group without rebuilding its items", () => {
+  const pending = new PendingByChunk<number>();
+  pending.add(-1, 0, 1);
+  pending.add(-2, 1, 2);
+  for (const group of pending.takeAll()) {
+    pending.restore(group);
+    pending.add(-16, 15, 3);
+    expect(pending.chunkCount).toBe(1);
+    expect(pending.takeAll()[0]).toBe(group);
+    expect(group.items).toEqual([1, 2, 3]);
+  }
+});

@@ -10,9 +10,5 @@ export type TerrainPlan = Readonly<{
 
 export function terrainPlan(request: TerrainRequest): TerrainPlan {
   if (request.op === "removeAbove") return planRemoveAbove(request);
-  const { area, range, material, isFillable } = request;
-  return {
-    steps: planFillBelow(area, material, isFillable, range.minY),
-    pendingChunks: () => 0,
-  };
+  return planFillBelow(request);
 }

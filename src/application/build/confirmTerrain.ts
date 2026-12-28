@@ -1,6 +1,6 @@
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { terrainArea, terrainEditBox } from "../../domain/build/terrain/area";
-import { isFillable } from "../../domain/build/terrain/fillable";
+import { readForFill } from "../../domain/build/terrain/fillable";
 import { terrainPlan } from "../../domain/build/terrain/plan";
 import type { TerrainRequest } from "../../domain/build/terrain/request";
 import type { PlayerId } from "../../domain/shared/ids";
@@ -55,8 +55,8 @@ export class ConfirmTerrain {
       range,
       material,
       columnTop: (x, z) => this.world.columnTop(dimensionId, x, z),
-      isFillable: (cell) =>
-        isFillable(this.world.stateAt(dimensionId, cell)?.typeId, () =>
+      readCell: (cell) =>
+        readForFill(this.world.stateAt(dimensionId, cell)?.typeId, () =>
           this.world.mayEdit(dimensionId, cell),
         ),
     };

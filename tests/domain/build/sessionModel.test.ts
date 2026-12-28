@@ -117,7 +117,9 @@ const actions = fc.constantFrom(
   command("closeBuildMenu", (s) => s.closeBuildMenu()),
   command("chooseHeighted", (s) => s.chooseHeighted("gable", OVERWORLD_RANGE)),
   command("chooseStairs", (s) => s.chooseStairs("stairs")),
-  command("chooseTerrain", (s) => s.chooseTerrain("removeAbove")),
+  command("chooseTerrain", (s) =>
+    s.chooseTerrain("removeAbove", () => OVERWORLD_RANGE),
+  ),
   command("backToAiming", (s) => s.backToAiming()),
   command("stepBack", (s) => s.stepBack()),
   command("resumePasteAim", (s) => s.resumePasteAim()),
@@ -292,7 +294,7 @@ it("keeps the original Copy bounds when cancelling a height edit", async () => {
 });
 
 function tapFreshEndpoint(session: BuildSession, box: CellBox) {
-  session.chooseTerrain("removeAbove");
+  session.chooseTerrain("removeAbove", () => OVERWORLD_RANGE);
   session.backToAiming();
   expect(session.flow.kind).toBe("point1");
   const end = cellOf({ x: box.max.x + 1, y: box.min.y, z: box.max.z + 1 });

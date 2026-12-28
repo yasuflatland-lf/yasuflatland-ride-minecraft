@@ -2424,6 +2424,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_fill_below_wide",
+    file: "buildFlow",
+    ticks: 160,
+    features: ["build"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
     name: "build_fill_below_overhang",
     file: "buildFlow",
     ticks: 160,
