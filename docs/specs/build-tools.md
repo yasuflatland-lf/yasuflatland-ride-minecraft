@@ -24,6 +24,7 @@
 - Source: [0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md)
 - Source: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 - Source: [0275](../adr/0275-preview-structures-with-one-entity-per-block.md)
+- Source: [0276](../adr/0276-run-terrain-operations-without-a-side-limit.md)
 - Excluded: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md): defines the documentation format and checks, not build behavior
 - Excluded: [0180](../adr/0180-a-wide-bulldozer-blade.md): extends the Building Tools group with Wide Blade; switch behavior belongs to the bulldozer spec
 - Excluded: [0181](../adr/0181-a-road-paver-on-the-bulldozer.md): extends the Building Tools group with Road Paver; paving and switch behavior belong to the bulldozer spec
