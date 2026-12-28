@@ -247,17 +247,20 @@ it("refuses any protected cell before touching structures", async () => {
   );
 });
 
-it.each(["idle", "noClipboard", "busy"] as const)(
+it.each(["idle", "noClipboard", "busy", "busyTerrain"] as const)(
   "does not touch structures for %s",
   (reason) => {
     const e = setup();
     if (reason === "idle") e.session.clearSelection();
     if (reason === "noClipboard") e.session.clearClipboard();
     if (reason === "busy") e.session.beginEdit();
+    if (reason === "busyTerrain") e.session.beginEdit("terrain");
     const flow = e.session.flow;
     expect(e.paste.execute(e.cmd)).toBe(
       reason === "idle" ? "ignored" : "refused",
     );
+    if (reason === "busy" || reason === "busyTerrain")
+      expect(e.feedback.messages.at(-1)?.message).toBe(reason);
     expect(e.store.calls).toEqual([]);
     expect(e.session.flow).toBe(flow);
   },

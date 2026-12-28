@@ -25,6 +25,7 @@ export type PlainMessage =
   | "noSelection"
   | "roofAboveWorld"
   | "busy"
+  | "busyTerrain"
   | "noClipboard"
   | "noGround"
   | "spawnGlassRefused"
@@ -76,7 +77,10 @@ export type BuildMode =
 
 export type BuildNotice =
   | Readonly<{ notice: "terrainWaiting"; chunks: number }>
-  | Readonly<{ notice: "terrainDone" | "terrainIdleEnd"; count: number }>;
+  | Readonly<{
+      notice: "terrainDone" | "terrainIdleEnd" | "terrainDimensionEnd";
+      count: number;
+    }>;
 
 export interface BuildFeedback {
   showNotice(playerId: PlayerId, notice: BuildNotice): void;

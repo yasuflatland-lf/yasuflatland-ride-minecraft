@@ -2,7 +2,7 @@
 import { volume } from "../../domain/build/box";
 import { undoPlan } from "../../domain/build/edit/change";
 import { selectionAfterUndo } from "../../domain/build/flow/selectionAfterUndo";
-import { isEditRefusal } from "../../domain/build/session";
+import { busyMessageOf, isEditRefusal } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
 import { attempt } from "../shared/isolated";
@@ -35,7 +35,9 @@ export class UndoEdit {
     }
     const entry = session.takeUndo();
     if (isEditRefusal(entry)) {
-      this.feedback.showMessage(playerId, { message: entry });
+      this.feedback.showMessage(playerId, {
+        message: entry === "busy" ? busyMessageOf(session.runningEdit) : entry,
+      });
       return;
     }
     if (entry.kind === "snapshot") {

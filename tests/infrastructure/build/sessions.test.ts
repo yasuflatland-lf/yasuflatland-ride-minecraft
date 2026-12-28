@@ -102,9 +102,11 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           expect(undoDebounce.press(id, 0)).toBe(true);
           events.clear();
           const hidePreview = { execute: vi.fn() };
+          const stopTerrain = { execute: vi.fn() };
           registerSessions(
             new EndBuildSession(repo, hidePreview, new PressGaps()),
             new EndPasting(repo, hidePreview),
+            stopTerrain,
             debounce,
             pasteDebounce,
             rotateDebounce,
@@ -120,6 +122,12 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
               deadEntity: { id, typeId: "minecraft:player" },
             },
           );
+          if (event === "dimension")
+            expect(stopTerrain.execute).toHaveBeenCalledExactlyOnceWith({
+              playerId: id,
+              reason: "dimension",
+            });
+          else expect(stopTerrain.execute).not.toHaveBeenCalled();
           expect(hidePreview.execute).toHaveBeenCalledExactlyOnceWith(id);
           expect(session.flow).toEqual({ kind: "idle" });
           expect(session.clipboard).toBeUndefined();
@@ -178,6 +186,7 @@ it("ignores non-player deaths and drops the session, history and all debounces o
   registerSessions(
     new EndBuildSession(repo, hidePreview, pressGaps),
     new EndPasting(repo, hidePreview),
+    { execute: vi.fn() },
     debounce,
     pasteDebounce,
     rotateDebounce,

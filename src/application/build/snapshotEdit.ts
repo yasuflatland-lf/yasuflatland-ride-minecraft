@@ -3,7 +3,7 @@ import type { EditKind } from "../../domain/build/edit/change";
 import { completionMessage } from "../../domain/build/edit/completion";
 import { airPressOffersUndo } from "../../domain/build/flow/press";
 import type { SnapshotRecord } from "../../domain/build/history/history";
-import type { BuildSession } from "../../domain/build/session";
+import { type BuildSession, busyMessageOf } from "../../domain/build/session";
 import type { StructureHandle } from "../../domain/build/structure/handle";
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
@@ -110,7 +110,9 @@ export class SnapshotEdit {
   }
 
   private reportBusy(): "busy" {
-    this.feedback.showMessage(this.context.playerId, { message: "busy" });
+    this.feedback.showMessage(this.context.playerId, {
+      message: busyMessageOf(this.session.runningEdit),
+    });
     return "busy";
   }
 }

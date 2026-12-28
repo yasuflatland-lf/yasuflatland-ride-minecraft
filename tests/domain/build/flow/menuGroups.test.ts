@@ -17,6 +17,7 @@ const axes = ["x", "y", "z"] as const;
 const choices = {
   stairs: { kind: "stairs", op: "stairs" },
   terrace: { kind: "stairs", op: "terrace" },
+  stopTerrain: { kind: "stopTerrain" },
   adjustHeight: { kind: "adjustHeight" },
   buildShape: { kind: "openBuild" },
   back: { kind: "closeBuild" },

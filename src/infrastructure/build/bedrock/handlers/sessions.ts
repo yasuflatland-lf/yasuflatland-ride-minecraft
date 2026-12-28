@@ -1,12 +1,14 @@
 import { world } from "@minecraft/server";
 import type { EndBuildSession } from "../../../../application/build/endBuildSession";
 import type { EndPasting } from "../../../../application/build/endPasting";
+import type { StopTerrain } from "../../../../application/build/stopTerrain";
 import type { Debounces } from "../../../../domain/shared/debounce";
 import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
 
 export function registerSessions(
   endSession: EndBuildSession,
   endPasting: EndPasting,
+  stopTerrain: Pick<StopTerrain, "execute">,
   debounce: Debounces<PlayerId>,
   pasteDebounce: Debounces<PlayerId>,
   rotateDebounce: Debounces<PlayerId>,
@@ -23,7 +25,9 @@ export function registerSessions(
     undoDebounce.forget(id);
   });
   world.afterEvents.playerDimensionChange.subscribe(({ player }) => {
-    endPasting.execute(asPlayerId(player.id));
+    const playerId = asPlayerId(player.id);
+    endPasting.execute(playerId);
+    stopTerrain.execute({ playerId, reason: "dimension" });
   });
   world.afterEvents.entityDie.subscribe(({ deadEntity }) => {
     if (deadEntity.typeId === "minecraft:player")

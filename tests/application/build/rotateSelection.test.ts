@@ -67,18 +67,26 @@ it("rotates the tapped span for any live height", async () => {
   );
 });
 
-it("keeps the confirmed span selected when a busy edit refuses rotation", () => {
-  const { rotate, session, feedback } = setup(7);
-  session.beginEdit();
-  expect(rotate.execute({ playerId, dimensionId: overworld })).toBe("refused");
-  expect(feedback.messages.at(-1)?.message).toBe("busy");
-  expect(session.flow).toMatchObject({
-    kind: "selected",
-    menuLevel: "root",
-    selection: { box: span },
-    taps: { from: from, to: to },
-  });
-});
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "keeps the confirmed span selected when a busy edit refuses rotation (%s)",
+  (run, message) => {
+    const { rotate, session, feedback } = setup(7);
+    session.beginEdit(run);
+    expect(rotate.execute({ playerId, dimensionId: overworld })).toBe(
+      "refused",
+    );
+    expect(feedback.messages.at(-1)?.message).toBe(message);
+    expect(session.flow).toMatchObject({
+      kind: "selected",
+      menuLevel: "root",
+      selection: { box: span },
+      taps: { from: from, to: to },
+    });
+  },
+);
 
 it("reports no selection in another dimension and preserves live height", () => {
   const { rotate, session, structures, feedback } = setup(7);

@@ -42,6 +42,7 @@ import { SetPoint } from "../../application/build/setPoint";
 import { ShowPreview } from "../../application/build/showPreview";
 import { SpawnGlass } from "../../application/build/spawnGlass";
 import { StepBackSelection } from "../../application/build/stepBackSelection";
+import { StopTerrain } from "../../application/build/stopTerrain";
 import { SurveyStructures } from "../../application/build/surveyStructures";
 import { SyncGhosts } from "../../application/build/syncGhosts";
 import { SyncTapTarget } from "../../application/build/syncTapTarget";
@@ -190,6 +191,7 @@ export function installBuild(deps: {
     confirmTerrace: new ConfirmTerrace(repo, feedback, jobs, blocks),
     confirmStairs: new ConfirmStairs(repo, feedback, jobs, blocks),
     chooseTerrain: new ChooseTerrain(repo, feedback, blocks),
+    stopTerrain: new StopTerrain(jobs, feedback),
     confirmTerrain: new ConfirmTerrain(repo, feedback, jobs, blocks),
     undo: new UndoEdit(
       repo,
@@ -296,6 +298,7 @@ export function installBuild(deps: {
   registerSessions(
     endSession,
     cases.endPasting,
+    cases.stopTerrain,
     debounce,
     pasteDebounce,
     rotateDebounce,

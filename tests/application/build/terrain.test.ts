@@ -318,7 +318,7 @@ it("refuses a terrain operation exactly when either footprint side exceeds the l
         } else {
           expect(e.session.flow).toMatchObject({ kind: "terrainConfirm", op });
           e.confirm.execute({ playerId });
-          expect(e.session.isEditing).toBe(true);
+          expect(e.session.runningEdit).toBe("terrain");
           expect(e.feedback.messages.at(-1)?.message).toBe(
             op === "fillBelow" ? "building" : "removing",
           );
@@ -336,16 +336,21 @@ it("refuses a terrain operation exactly when either footprint side exceeds the l
   );
 });
 
-it.each([60, top])(
+it.each([
+  [60, "edit", "busy"],
+  [top, "edit", "busy"],
+  [60, "terrain", "busyTerrain"],
+  [top, "terrain", "busyTerrain"],
+] as const)(
   "refuses while another edit runs with a floor at y=%s and returns to aiming",
-  (y) => {
+  (y, run, message) => {
     const e = setup();
     const from = cellOf({ x: 0, y, z: 0 });
     e.select(from, cellOf({ x: 1, y, z: 1 }));
     e.choose.execute({ playerId, op: "removeAbove" });
-    expect(e.session.beginEdit()).toBeUndefined();
+    expect(e.session.beginEdit(run)).toBeUndefined();
     e.confirm.execute({ playerId });
-    expect(e.feedback.messages.at(-1)?.message).toBe("busy");
+    expect(e.feedback.messages.at(-1)?.message).toBe(message);
     expect(e.session.flow).toMatchObject({
       kind: "point1",
       start: { cell: from },

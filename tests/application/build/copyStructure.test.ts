@@ -49,7 +49,7 @@ function setup() {
   return { repo, structures, feedback, copy };
 }
 
-function editingCopy(box: ReturnType<typeof cellBox>) {
+function editingCopy(box: ReturnType<typeof cellBox>, run: "edit" | "terrain") {
   const e = setup();
   const session = e.repo.getOrCreate(playerId);
   const selection = selectionOf(overworld, box, AIR);
@@ -61,66 +61,73 @@ function editingCopy(box: ReturnType<typeof cellBox>) {
     from: box.min,
     to: box.max,
   });
-  session.beginEdit();
+  session.beginEdit(run);
   return { ...e, session, selection };
 }
 
 it("refuses Copy during an edit before checking volume or capturing", async () => {
   await fc.assert(
-    fc.property(boxArb, fc.boolean(), (box, oversized) => {
-      const e = editingCopy(box);
-      const { clipboard, confirmedBox, flow } = e.session;
-      const selection = oversized
-        ? selectionOf(
-            overworld,
-            cellBox(box.min, {
-              ...box.min,
-              x: box.min.x + BUILD_SPEC.maxCopyVolume,
-            }),
-            AIR,
-          )
-        : e.selection;
-      expect(e.copy.execute({ playerId, selection, facing: "east" })).toBe(
-        false,
-      );
-      expect(e.feedback.messages).toEqual([{ message: "busy" }]);
-      expect(e.structures.calls).toEqual([]);
-      expect(e.session.clipboard).toBe(clipboard);
-      expect(e.session.confirmedBox).toBe(confirmedBox);
-      expect(e.session.flow).toBe(flow);
-    }),
+    fc.property(
+      boxArb,
+      fc.boolean(),
+      fc.constantFrom("edit", "terrain"),
+      (box, oversized, run) => {
+        const e = editingCopy(box, run);
+        const { clipboard, confirmedBox, flow } = e.session;
+        const selection = oversized
+          ? selectionOf(
+              overworld,
+              cellBox(box.min, {
+                ...box.min,
+                x: box.min.x + BUILD_SPEC.maxCopyVolume,
+              }),
+              AIR,
+            )
+          : e.selection;
+        expect(e.copy.execute({ playerId, selection, facing: "east" })).toBe(
+          false,
+        );
+        expect(e.feedback.messages).toEqual([
+          { message: run === "terrain" ? "busyTerrain" : "busy" },
+        ]);
+        expect(e.structures.calls).toEqual([]);
+        expect(e.session.clipboard).toBe(clipboard);
+        expect(e.session.confirmedBox).toBe(confirmedBox);
+        expect(e.session.flow).toBe(flow);
+      },
+    ),
   );
 });
 
-it.each(["utility", "selection"] as const)(
-  "refuses %s menu Copy during an edit",
-  (menu) => {
-    const point = cellOf({ x: 0, y: 1, z: 0 });
-    const e = editingCopy(cellBox(point, point));
-    const facing = { facingOf: () => "east" as const };
-    if (menu === "utility") {
-      new CopySelection(e.repo, e.copy, e.feedback, facing).execute({
-        playerId,
-      });
-    } else {
-      const cut = new CutBox(
-        e.repo,
-        new FakeWorld(),
-        e.structures,
-        e.feedback,
-        { warn: () => {} },
-      );
-      new ChooseBoxStep(
-        e.repo,
-        { copy: e.copy, cut },
-        e.feedback,
-        facing,
-      ).execute({ playerId, kind: "copy" });
-    }
-    expect(e.feedback.messages).toEqual([{ message: "busy" }]);
-    expect(e.structures.calls).toEqual([]);
-  },
-);
+it.each([
+  ["utility", "edit"],
+  ["selection", "edit"],
+  ["utility", "terrain"],
+  ["selection", "terrain"],
+] as const)("refuses %s menu Copy during an edit", (menu, run) => {
+  const point = cellOf({ x: 0, y: 1, z: 0 });
+  const e = editingCopy(cellBox(point, point), run);
+  const facing = { facingOf: () => "east" as const };
+  if (menu === "utility") {
+    new CopySelection(e.repo, e.copy, e.feedback, facing).execute({
+      playerId,
+    });
+  } else {
+    const cut = new CutBox(e.repo, new FakeWorld(), e.structures, e.feedback, {
+      warn: () => {},
+    });
+    new ChooseBoxStep(
+      e.repo,
+      { copy: e.copy, cut },
+      e.feedback,
+      facing,
+    ).execute({ playerId, kind: "copy" });
+  }
+  expect(e.feedback.messages).toEqual([
+    { message: run === "terrain" ? "busyTerrain" : "busy" },
+  ]);
+  expect(e.structures.calls).toEqual([]);
+});
 
 it("captures exactly once with the owner and dimension and stores the full box size and volume", async () => {
   await fc.assert(

@@ -1,6 +1,7 @@
 import { AIR } from "../../domain/build/blockState";
 import { uniformPattern } from "../../domain/build/edit/pattern";
 import { planFillBelow, planShape } from "../../domain/build/edit/plan";
+import { busyMessageOf } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { shapeOf } from "../../domain/build/shape/shape";
 import { terrainArea, terrainEditBox } from "../../domain/build/terrain/area";
@@ -28,7 +29,9 @@ export class ConfirmTerrain {
     if (session.isEditing) {
       // The form has closed and taps do nothing in terrainConfirm, so do not stay there.
       session.backToAiming();
-      this.feedback.showMessage(playerId, { message: "busy" });
+      this.feedback.showMessage(playerId, {
+        message: busyMessageOf(session.runningEdit),
+      });
       return;
     }
     const { selection, taps } = flow;
@@ -66,7 +69,7 @@ export class ConfirmTerrain {
           ? planShape(shapeOf(box.min, box.max), "fill", uniformPattern(AIR))
           : [];
     // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
-    session.beginEdit();
+    session.beginEdit("terrain");
     this.jobs.start(playerId, dimensionId, plan, "irreversible");
   }
 }

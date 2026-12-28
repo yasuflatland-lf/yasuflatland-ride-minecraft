@@ -9,6 +9,8 @@ import {
 import { selectedStairRow } from "./stairFlow";
 import type { BuildFlow } from "./state";
 
+export type EditRun = "edit" | "terrain";
+
 export type EditEntryId = "cut" | "removeAbove" | "fillBelow" | "copy";
 export type BuildEntryId =
   | "fill"
@@ -18,11 +20,18 @@ export type BuildEntryId =
   | Exclude<HeightedKind, "sideCylinderX" | "sideCylinderZ">
   | "sideCylinder";
 export type RootEntryId =
-  EditEntryId | "adjustHeight" | StairOp | "buildShape" | "fill" | "cancel";
+  | EditEntryId
+  | "stopTerrain"
+  | "adjustHeight"
+  | StairOp
+  | "buildShape"
+  | "fill"
+  | "cancel";
 export type BuildMenuEntryId = BuildEntryId | "back";
 /** What a shape-menu (root or build level) entry asks for. */
 export type ShapeChoice =
   | { readonly kind: "stairs"; readonly op: StairOp }
+  | { readonly kind: "stopTerrain" }
   | { readonly kind: "adjustHeight" }
   | { readonly kind: "openBuild" }
   | { readonly kind: "closeBuild" }
@@ -32,7 +41,7 @@ export type ShapeChoice =
 
 export type ContentsEntryId = FillStyle | "cancel";
 export type TerrainEntryId = "confirm" | "cancel";
-export type UtilityEntryId = "copy" | "undo" | "clear";
+export type UtilityEntryId = "stopTerrain" | "copy" | "undo" | "clear";
 
 export type PlacerEntryId =
   | "placeHere"
@@ -74,6 +83,7 @@ export function shapeChoiceOf(id: RootEntryId | BuildMenuEntryId): ShapeChoice {
     case "stairs":
     case "terrace":
       return { kind: "stairs", op: id };
+    case "stopTerrain":
     case "adjustHeight":
     case "cancel":
       return { kind: id };
@@ -100,11 +110,15 @@ export function shapeChoiceOf(id: RootEntryId | BuildMenuEntryId): ShapeChoice {
   }
 }
 
-export function shapeMenu(flow: BuildFlow): MenuEntry<RootEntryId>[] {
+export function shapeMenu(
+  flow: BuildFlow,
+  running: EditRun | undefined,
+): MenuEntry<RootEntryId>[] {
   if (flow.kind !== "selected" || flow.menuLevel !== "root") return [];
   const { min, max } = flow.selection.box;
   const isLine = shapeOf(min, max).kind === "line";
   return [
+    ...(running === "terrain" ? [{ id: "stopTerrain" as const }] : []),
     ...(!isLine && flow.rootShown === true
       ? [{ id: "adjustHeight" as const }]
       : []),
@@ -132,8 +146,9 @@ export function buildMenu(flow: BuildFlow): MenuEntry<BuildMenuEntryId>[] {
 export function isShapeEntryOffered(
   flow: BuildFlow,
   id: RootEntryId | BuildMenuEntryId,
+  running: EditRun | undefined,
 ): boolean {
-  return [...shapeMenu(flow), ...buildMenu(flow)].some(
+  return [...shapeMenu(flow, running), ...buildMenu(flow)].some(
     (entry) => entry.id === id,
   );
 }
@@ -142,8 +157,10 @@ export function utilityMenu(session: {
   readonly flow: BuildFlow;
   readonly confirmedBox: Selection | undefined;
   readonly hasHistory: boolean;
+  readonly runningEdit: EditRun | undefined;
 }): MenuEntry<UtilityEntryId>[] {
   const entries: MenuEntry<UtilityEntryId>[] = [];
+  if (session.runningEdit === "terrain") entries.push({ id: "stopTerrain" });
   if (session.confirmedBox) entries.push({ id: "copy" });
   if (session.hasHistory) entries.push({ id: "undo" });
   if (session.flow.kind !== "idle" || session.confirmedBox)
