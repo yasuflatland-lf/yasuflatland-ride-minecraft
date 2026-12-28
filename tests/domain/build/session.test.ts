@@ -564,7 +564,7 @@ function setupFlow(
       selectBetween(session, { ...corners, to: input.to });
       if (
         buildMenu &&
-        shapeMenu(session.flow).some(({ id }) => id === "buildShape")
+        shapeMenu(session.flow, undefined).some(({ id }) => id === "buildShape")
       )
         session.openBuildMenu();
       break;
@@ -870,7 +870,9 @@ it("uses the supplied taps even when replacing a selected box, and defaults to i
         to: box.max,
         material: stone,
       });
-      if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
+      if (
+        shapeMenu(session.flow, undefined).some(({ id }) => id === "buildShape")
+      )
         session.openBuildMenu();
       session.confirmBox(selection, { from, to });
       expect(session.flow).toEqual({
@@ -898,7 +900,11 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
         const selection = selectionOf(dim, cellBox(from, to), stone);
         selectBetween(session, { dimensionId: dim, from, to, material: stone });
         if (kind === "selected") {
-          if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
+          if (
+            shapeMenu(session.flow, undefined).some(
+              ({ id }) => id === "buildShape",
+            )
+          )
             session.openBuildMenu();
         } else enterTerrainConfirm(session, "fillBelow");
         const flow = session.flow;

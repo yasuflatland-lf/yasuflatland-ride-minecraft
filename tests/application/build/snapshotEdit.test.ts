@@ -63,22 +63,31 @@ it("checks cells in box order and stops at the first refusal", async () => {
 });
 
 it.each([
-  ["beforeProtection", false, "busy", 0],
-  ["afterProtection", false, "blocked", 1],
-  ["afterProtection", true, "busy", 2],
-  ["alreadyChecked", true, undefined, 2],
+  ["beforeProtection", false, "busy", 0, "edit"],
+  ["beforeProtection", false, "busy", 0, "terrain"],
+  ["afterProtection", false, "blocked", 1, "edit"],
+  ["afterProtection", true, "busy", 2, "edit"],
+  ["afterProtection", true, "busy", 2, "terrain"],
+  ["alreadyChecked", true, undefined, 2, "edit"],
 ] as const)(
   "checks busy %s with protection allowed %s",
-  (busy, allowed, result, checks) => {
+  (busy, allowed, result, checks, run) => {
     const { edit, session, feedback } = setup();
-    session.beginEdit();
+    session.beginEdit(run);
     const allows = vi.fn(() => allowed);
     const refuse = vi.fn();
     expect(edit.preflight(box, { allows, busy }, refuse)).toBe(result);
     expect(allows).toHaveBeenCalledTimes(checks);
     expect(refuse).toHaveBeenCalledTimes(result === "blocked" ? 1 : 0);
     expect(feedback.messages).toEqual(
-      result === "busy" ? [{ message: "busy", count: undefined }] : [],
+      result === "busy"
+        ? [
+            {
+              message: run === "terrain" ? "busyTerrain" : "busy",
+              count: undefined,
+            },
+          ]
+        : [],
     );
   },
 );

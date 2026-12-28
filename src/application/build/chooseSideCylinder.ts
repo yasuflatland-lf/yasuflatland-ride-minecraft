@@ -15,8 +15,11 @@ export class ChooseSideCylinder {
   ) {}
 
   execute({ playerId }: { playerId: PlayerId }): void {
-    const flow = this.repo.get(playerId)?.flow;
-    if (!flow || !isShapeEntryOffered(flow, "sideCylinder")) {
+    const session = this.repo.get(playerId);
+    if (
+      !session ||
+      !isShapeEntryOffered(session.flow, "sideCylinder", session.runningEdit)
+    ) {
       this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }

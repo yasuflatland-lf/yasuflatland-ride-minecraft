@@ -280,29 +280,35 @@ it("confirms the chosen shape with the captured material, keeping its box select
   expect(e.session.clipboard?.contents.kind).toBe("structure");
 });
 
-it("refuses oversized shapes with their count, unsupported styles, and busy jobs without changing the flow", () => {
-  const e = setup();
-  const end = cellOf({ x: 100, y: 164, z: 100 });
-  oversizedSelection(e.session, end);
-  const huge = e.session.flow;
-  e.confirm.execute({ playerId, style: "fill" });
-  expect(e.feedback.messages.at(-1)).toEqual({
-    message: "tooLarge",
-    count: 101 ** 3,
-  });
-  expect(e.session.flow).toBe(huge);
-  expect(e.session.isEditing).toBe(false);
-  e.endpoint();
-  const flow = e.session.flow;
-  e.confirm.execute({ playerId, style: "walls" });
-  expect(e.session.flow).toBe(flow);
-  expect(e.session.isEditing).toBe(false);
-  e.session.beginEdit();
-  e.confirm.execute({ playerId, style: "fill" });
-  expect(e.feedback.messages.at(-1)?.message).toBe("busy");
-  expect(e.session.flow).toBe(flow);
-  expect(e.session.confirmedBox).toBeUndefined();
-});
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "refuses oversized shapes with their count, unsupported styles, and busy jobs without changing the flow (%s)",
+  (run, message) => {
+    const e = setup();
+    const end = cellOf({ x: 100, y: 164, z: 100 });
+    oversizedSelection(e.session, end);
+    const huge = e.session.flow;
+    e.confirm.execute({ playerId, style: "fill" });
+    expect(e.feedback.messages.at(-1)).toEqual({
+      message: "tooLarge",
+      count: 101 ** 3,
+    });
+    expect(e.session.flow).toBe(huge);
+    expect(e.session.isEditing).toBe(false);
+    e.endpoint();
+    const flow = e.session.flow;
+    e.confirm.execute({ playerId, style: "walls" });
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.isEditing).toBe(false);
+    e.session.beginEdit(run);
+    e.confirm.execute({ playerId, style: "fill" });
+    expect(e.feedback.messages.at(-1)?.message).toBe(message);
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.confirmedBox).toBeUndefined();
+  },
+);
 
 it("applies the limit to the chosen style rather than the bounding volume", () => {
   const e = setup();

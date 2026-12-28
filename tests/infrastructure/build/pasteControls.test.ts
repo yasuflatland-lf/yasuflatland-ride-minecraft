@@ -615,11 +615,12 @@ it.each(["itemUse", "blockInteract", "blockInteract,itemUse"])(
   },
 );
 
-it("preserves busy feedback for Undo", () => {
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)("preserves busy feedback for Undo (%s)", (run, message) => {
   const e = setup(BUILD_UNDO_TYPE);
-  e.session.beginEdit();
+  e.session.beginEdit(run);
   e.use();
-  expect(e.feedback.messages).toEqual([
-    expect.objectContaining({ message: "busy" }),
-  ]);
+  expect(e.feedback.messages).toEqual([expect.objectContaining({ message })]);
 });

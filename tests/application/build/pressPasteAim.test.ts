@@ -239,28 +239,34 @@ it("ignores selection flows and missing sessions", async () => {
 
 it("refuses protected volumes and busy jobs without queuing", async () => {
   await fc.assert(
-    fc.property(cell, face, tick, fc.boolean(), (block, face, tick, busy) => {
-      const e = setup(block, face, tick);
-      const flow = e.session.flow;
-      if (busy) e.session.beginEdit();
-      else
-        e.world.protectedCells.add(
-          cellKey({ ...e.target.anchor, x: e.target.anchor.x + 1 }),
+    fc.property(
+      cell,
+      face,
+      tick,
+      fc.constantFrom(undefined, "edit", "terrain"),
+      (block, face, tick, run) => {
+        const e = setup(block, face, tick);
+        const flow = e.session.flow;
+        if (run) e.session.beginEdit(run);
+        else
+          e.world.protectedCells.add(
+            cellKey({ ...e.target.anchor, x: e.target.anchor.x + 1 }),
+          );
+        expect(e.execute()).toBe("refused");
+        expect(e.session.flow).toEqual(flow);
+        expect(e.feedback.messages.at(-1)?.message).toBe(
+          run === "terrain" ? "busyTerrain" : run ? "busy" : "pasteBlocked",
         );
-      expect(e.execute()).toBe("refused");
-      expect(e.session.flow).toEqual(flow);
-      expect(e.feedback.messages.at(-1)?.message).toBe(
-        busy ? "busy" : "pasteBlocked",
-      );
-      expect(e.start).not.toHaveBeenCalled();
-      e.jobs.step(0);
-      expect(e.world.writes).toBe(0);
-      if (busy)
-        e.session.finishEdit({ dimensionId: nether, changes: [] }, "undo");
-      else e.world.protectedCells.clear();
-      expect(e.execute()).toBe("pasted");
-      expect(e.start).toHaveBeenCalledTimes(1);
-    }),
+        expect(e.start).not.toHaveBeenCalled();
+        e.jobs.step(0);
+        expect(e.world.writes).toBe(0);
+        if (run)
+          e.session.finishEdit({ dimensionId: nether, changes: [] }, "undo");
+        else e.world.protectedCells.clear();
+        expect(e.execute()).toBe("pasted");
+        expect(e.start).toHaveBeenCalledTimes(1);
+      },
+    ),
   );
 });
 

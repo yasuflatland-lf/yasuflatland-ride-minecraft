@@ -20,10 +20,10 @@ it("clears a line's undo target when its root menu first opens", () => {
   expect(line).toHaveProperty("freshEnd", true);
 
   const menu = new OpenSelectionMenu(repo);
-  expect(menu.execute({ playerId })).toEqual(shapeMenu(line));
+  expect(menu.execute({ playerId })).toEqual(shapeMenu(line, undefined));
   const opened = session.flow;
   expect(opened).not.toHaveProperty("freshEnd");
   expect(opened).toHaveProperty("rootShown", true);
-  expect(menu.execute({ playerId })).toEqual(shapeMenu(line));
+  expect(menu.execute({ playerId })).toEqual(shapeMenu(line, undefined));
   expect(session.flow).toEqual(opened);
 });

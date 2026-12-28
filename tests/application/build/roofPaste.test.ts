@@ -284,34 +284,40 @@ it.each([
   },
 );
 
-it("refuses oversized and busy roofs without consuming the height stage", () => {
-  const e = buildFixture();
-  const base = cellBox(
-    cellOf({ x: 0, y: 0, z: 0 }),
-    cellOf({ x: 1000, y: 0, z: 1000 }),
-  );
-  roof(e, base, "gable");
-  const flow = e.session.flow;
-  const confirm = new ConfirmHeighted(e.repo, e.feedback, e.jobs);
-  confirm.execute({ playerId, fill: "fill" });
-  expect(e.feedback.messages.at(-1)).toEqual({
-    message: "tooLarge",
-    count: 1001 ** 2,
-  });
-  expect(e.session.flow).toBe(flow);
-  expect(e.session.isEditing).toBe(false);
-  roof(
-    e,
-    cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
-    "hip",
-  );
-  const small = e.session.flow;
-  e.session.beginEdit();
-  confirm.execute({ playerId, fill: "hollow" });
-  expect(e.feedback.messages.at(-1)?.message).toBe("busy");
-  expect(e.session.flow).toBe(small);
-  expect(e.world.writes).toBe(0);
-});
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "refuses oversized and busy roofs without consuming the height stage (%s)",
+  (run, message) => {
+    const e = buildFixture();
+    const base = cellBox(
+      cellOf({ x: 0, y: 0, z: 0 }),
+      cellOf({ x: 1000, y: 0, z: 1000 }),
+    );
+    roof(e, base, "gable");
+    const flow = e.session.flow;
+    const confirm = new ConfirmHeighted(e.repo, e.feedback, e.jobs);
+    confirm.execute({ playerId, fill: "fill" });
+    expect(e.feedback.messages.at(-1)).toEqual({
+      message: "tooLarge",
+      count: 1001 ** 2,
+    });
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.isEditing).toBe(false);
+    roof(
+      e,
+      cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+      "hip",
+    );
+    const small = e.session.flow;
+    e.session.beginEdit(run);
+    confirm.execute({ playerId, fill: "hollow" });
+    expect(e.feedback.messages.at(-1)?.message).toBe(message);
+    expect(e.session.flow).toBe(small);
+    expect(e.world.writes).toBe(0);
+  },
+);
 
 it("pastes clipboard-relative cells at the hit face including air", async () => {
   await fc.assert(
@@ -392,63 +398,69 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
   );
 });
 
-it("preserves paste aiming on busy jobs and protected holes", () => {
-  const e = buildFixture();
-  const paste = new PasteAt(
-    e.repo,
-    e.world,
-    e.feedback,
-    e.structures,
-    new FakeBuildPlayers(),
-    { hide: () => {} },
-  );
-  const cmd = {
-    playerId,
-    dimensionId: overworld,
-    target: pasteTarget(
+it.each([
+  ["edit", "busy"],
+  ["terrain", "busyTerrain"],
+] as const)(
+  "preserves paste aiming on busy jobs and protected holes (%s)",
+  (run, message) => {
+    const e = buildFixture();
+    const paste = new PasteAt(
+      e.repo,
+      e.world,
+      e.feedback,
+      e.structures,
+      new FakeBuildPlayers(),
+      { hide: () => {} },
+    );
+    const cmd = {
+      playerId,
+      dimensionId: overworld,
+      target: pasteTarget(
+        structureClipboard(
+          cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
+          () => undefined,
+        ),
+        {
+          dimensionId: overworld,
+          cell: cellOf({ x: 0, y: 0, z: 0 }),
+          face: "up",
+          facing: "east",
+        },
+        turnBetween(
+          structureClipboard(
+            cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
+            () => undefined,
+          ).facing,
+          "east",
+        ),
+      ),
+    };
+    paste.execute(cmd);
+    expect(e.feedback.messages).toEqual([]);
+    holdClipboard(
+      e.session,
       structureClipboard(
         cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
         () => undefined,
       ),
-      {
-        dimensionId: overworld,
-        cell: cellOf({ x: 0, y: 0, z: 0 }),
-        face: "up",
-        facing: "east",
-      },
-      turnBetween(
-        structureClipboard(
-          cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
-          () => undefined,
-        ).facing,
-        "east",
-      ),
-    ),
-  };
-  paste.execute(cmd);
-  expect(e.feedback.messages).toEqual([]);
-  holdClipboard(
-    e.session,
-    structureClipboard(
-      cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
-      () => undefined,
-    ),
-  );
-  expect(e.session.resumePasteAim()).toBe(true);
-  const flow = e.session.flow;
-  e.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 1, z: 0 })));
-  paste.execute(cmd);
-  expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
-  expect(e.session.flow).toBe(flow);
-  e.world.protectedCells.clear();
-  e.session.beginEdit();
-  paste.execute(cmd);
-  expect(e.feedback.messages.at(-1)?.message).toBe("busy");
-  expect(e.session.flow).toBe(flow);
-  expect(e.world.writes).toBe(0);
-  e.session.clearSelection();
-  expect(e.session.flow).toEqual({ kind: "idle" });
-});
+    );
+    expect(e.session.resumePasteAim()).toBe(true);
+    const flow = e.session.flow;
+    e.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 1, z: 0 })));
+    paste.execute(cmd);
+    expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
+    expect(e.session.flow).toBe(flow);
+    e.world.protectedCells.clear();
+    e.session.beginEdit(run);
+    paste.execute(cmd);
+    expect(e.feedback.messages.at(-1)?.message).toBe(message);
+    expect(e.session.flow).toBe(flow);
+    expect(e.world.writes).toBe(0);
+    e.session.clearSelection();
+    expect(e.session.flow).toEqual({ kind: "idle" });
+  },
+);
 
 it.each(["gable", "hip"] as const)(
   "rejects tube contents on a %s roof without changing the flow",

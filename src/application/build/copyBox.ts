@@ -1,5 +1,6 @@
 import { volume } from "../../domain/build/box";
 import { clipboardOf } from "../../domain/build/clipboard/clipboard";
+import { busyMessageOf } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import type { BoxAction, BoxActionCommand } from "./boxAction";
@@ -18,7 +19,9 @@ export class CopyBox implements BoxAction {
     const { playerId, selection } = cmd;
     const session = this.repo.getOrCreate(playerId);
     if (session.isEditing) {
-      this.feedback.showMessage(playerId, { message: "busy" });
+      this.feedback.showMessage(playerId, {
+        message: busyMessageOf(session.runningEdit),
+      });
       return false;
     }
     const { dimensionId, box } = selection;

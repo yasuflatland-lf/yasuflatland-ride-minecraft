@@ -94,6 +94,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "noSelection":
     case "roofAboveWorld":
     case "busy":
+    case "busyTerrain":
     case "noClipboard":
     case "noGround":
     case "spawnGlassRefused":

@@ -48,6 +48,7 @@ import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
 import type { PressPasteAim } from "./pressPasteAim";
 import type { RotatePasteAim } from "./rotatePasteAim";
+import type { StopTerrain } from "./stopTerrain";
 import type { UndoEdit } from "./undoEdit";
 
 function isOffered<Id extends string>(
@@ -90,6 +91,7 @@ export interface MenuCases {
   confirmTerrace: Pick<ConfirmTerrace, "execute">;
   confirmStairs: Pick<ConfirmStairs, "execute">;
   chooseTerrain: Pick<ChooseTerrain, "execute">;
+  stopTerrain: Pick<StopTerrain, "execute">;
   confirmTerrain: Pick<ConfirmTerrain, "execute">;
   copy: Pick<CopySelection, "execute">;
   endPasting: Pick<EndPasting, "execute">;
@@ -137,11 +139,19 @@ export class MenuChoices {
     const session = this.repo.get(playerId);
     if (!session) return undefined;
     const { flow } = session;
-    if (!isOffered([...shapeMenu(flow), ...buildMenu(flow)], entryId))
+    if (
+      !isOffered(
+        [...shapeMenu(flow, session.runningEdit), ...buildMenu(flow)],
+        entryId,
+      )
+    )
       return undefined;
 
     const choice = shapeChoiceOf(entryId);
     switch (choice.kind) {
+      case "stopTerrain":
+        this.cases.stopTerrain.execute({ playerId, reason: "menu" });
+        break;
       case "stairs":
         this.cases.chooseStairs.execute({ playerId, op: choice.op });
         break;
@@ -263,7 +273,9 @@ export class MenuChoices {
   chooseUtility(playerId: PlayerId, entryId: string | undefined): boolean {
     const session = this.repo.get(playerId);
     if (!session || !isOffered(utilityMenu(session), entryId)) return false;
-    this.cases[entryId].execute({ playerId });
+    if (entryId === "stopTerrain")
+      this.cases.stopTerrain.execute({ playerId, reason: "menu" });
+    else this.cases[entryId].execute({ playerId });
     return true;
   }
 

@@ -56,7 +56,10 @@ import {
   selectionHeightLimit,
   selectionOf,
 } from "../../../../src/domain/build/selection";
-import { BuildSession } from "../../../../src/domain/build/session";
+import {
+  BuildSession,
+  busyMessageOf,
+} from "../../../../src/domain/build/session";
 import { shapeOf } from "../../../../src/domain/build/shape/shape";
 import { BUILD_SPEC } from "../../../../src/domain/build/spec";
 import { staircaseToward } from "../../../../src/domain/build/stairs/staircase";
@@ -301,7 +304,7 @@ it("selects a single cell immediately and offers Stairs and Terrace", async () =
           taps: { from: foot, to: foot },
           selection: { box: cellBox(foot, foot), material },
         });
-        expect(shapeMenu(flow).map(({ id }) => id)).toEqual([
+        expect(shapeMenu(flow, undefined).map(({ id }) => id)).toEqual([
           "fill",
           "cut",
           "buildShape",
@@ -404,11 +407,11 @@ it("offers the ordered root and build menus for every shape and returns unchange
           "copy",
           "cancel",
         ];
-        expect(shapeMenu(flow).map((e) => e.id)).toEqual(rootIds);
+        expect(shapeMenu(flow, undefined).map((e) => e.id)).toEqual(rootIds);
         expect(buildMenu(flow)).toEqual([]);
         const opened = openBuildMenu(flow);
         expect(opened).toEqual({ ...flow, menuLevel: "build" });
-        expect(shapeMenu(opened)).toEqual([]);
+        expect(shapeMenu(opened, undefined)).toEqual([]);
         expect(buildMenu(opened)).toEqual([
           ...buildEntries(shape),
           { id: "back" },
@@ -422,11 +425,14 @@ it("offers the ordered root and build menus for every shape and returns unchange
         expect(openBuildMenu(opened)).toBe(opened);
         expect(tapAir(opened, to, OVERWORLD_RANGE)).toBe(opened);
         expect(Object.isFrozen(opened)).toBe(true);
-        for (const entry of [...shapeMenu(flow), ...buildMenu(opened)]) {
-          expect(isShapeEntryOffered(flow, entry.id)).toBe(
+        for (const entry of [
+          ...shapeMenu(flow, undefined),
+          ...buildMenu(opened),
+        ]) {
+          expect(isShapeEntryOffered(flow, entry.id, undefined)).toBe(
             rootIds.includes(entry.id),
           );
-          expect(isShapeEntryOffered(opened, entry.id)).toBe(
+          expect(isShapeEntryOffered(opened, entry.id, undefined)).toBe(
             buildMenu(opened).some((e) => e.id === entry.id),
           );
         }
@@ -463,11 +469,75 @@ it("offers the ordered root and build menus for every shape and returns unchange
       ]) {
         expect(openBuildMenu(flow)).toBe(flow);
         expect(closeBuildMenu(flow)).toBe(flow);
-        expect(shapeMenu(flow)).toEqual([]);
+        expect(shapeMenu(flow, undefined)).toEqual([]);
         expect(buildMenu(flow)).toEqual([]);
-        expect(isShapeEntryOffered(flow, "cancel")).toBe(false);
+        expect(isShapeEntryOffered(flow, "cancel", undefined)).toBe(false);
       }
     }),
+  );
+});
+
+it("prepends Stop only for terrain in every utility flow and the selected root", async () => {
+  await fc.assert(
+    fc.property(
+      base,
+      nearCell,
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      (from, to, shown, confirmed, history) => {
+        const { inProgress } = selectionFlows(from, dim, stone);
+        const selected = selectedBetween({
+          from,
+          to,
+          dimensionId: dim,
+          material: stone,
+        });
+        const root = shown
+          ? { ...selected, rootShown: true as const }
+          : selected;
+        const confirmedBox = confirmed ? root.selection : undefined;
+        const rootIds = shapeMenu(root, undefined).map(({ id }) => id);
+        for (const runningEdit of [undefined, "edit", "terrain"] as const) {
+          const stop = runningEdit === "terrain" ? ["stopTerrain"] : [];
+          expect(busyMessageOf(runningEdit)).toBe(
+            runningEdit === "terrain" ? "busyTerrain" : "busy",
+          );
+          expect(shapeMenu(root, runningEdit).map(({ id }) => id)).toEqual([
+            ...stop,
+            ...rootIds,
+          ]);
+          expect(isShapeEntryOffered(root, "stopTerrain", runningEdit)).toBe(
+            runningEdit === "terrain",
+          );
+          for (const flow of [
+            idle,
+            ...inProgress,
+            root,
+            openBuildMenu(root),
+            beginPasteAim(),
+          ]) {
+            expect(
+              utilityMenu({
+                flow,
+                runningEdit,
+                confirmedBox,
+                hasHistory: history,
+              }).map(({ id }) => id),
+            ).toEqual([
+              ...stop,
+              ...(confirmed ? ["copy"] : []),
+              ...(history ? ["undo"] : []),
+              ...(flow.kind !== "idle" || confirmed ? ["clear"] : []),
+            ]);
+            if (flow !== root)
+              expect(
+                isShapeEntryOffered(flow, "stopTerrain", runningEdit),
+              ).toBe(false);
+          }
+        }
+      },
+    ),
   );
 });
 
@@ -945,6 +1015,7 @@ it("offers an ordered subsequence of root entries for every selected shape", asy
       const isLine = shapeOf(min, max).kind === "line";
       const ids: string[] = shapeMenu(
         rootShown ? { ...flow, rootShown: true } : flow,
+        undefined,
       ).map(({ id }) => id);
       expect(ids).toEqual(order.filter((id) => ids.includes(id)));
       expect(ids).toEqual(expect.arrayContaining(["fill", "cut"]));
@@ -987,7 +1058,7 @@ it.each([
       material: stone,
     });
     expect(
-      shapeMenu(flow)
+      shapeMenu(flow, undefined)
         .map(({ id }) => id)
         .join(),
     ).toBe(expected);
@@ -1005,7 +1076,7 @@ it("offers terrain confirmation only in its confirmation state", async () => {
       });
       expect(terrainMenu(endpoint)).toEqual([]);
       const confirming = chooseTerrain(endpoint, "removeAbove");
-      expect(shapeMenu(confirming)).toEqual([]);
+      expect(shapeMenu(confirming, undefined)).toEqual([]);
       expect(terrainMenu(confirming).map((entry) => entry.id)).toEqual([
         "confirm",
         "cancel",
@@ -1049,10 +1120,10 @@ it("offers Stairs only for a horizontal row and returns from either stair flow t
     { ...from, x: 0, z: 2 },
   ]) {
     const other = confirmEndpointHeight(tapAir(point, to, OVERWORLD_RANGE));
-    expect(isShapeEntryOffered(other, "stairs")).toBe(false);
+    expect(isShapeEntryOffered(other, "stairs", undefined)).toBe(false);
     expect(chooseStairs(other, "stairs")).toBe(other);
   }
-  expect(shapeMenu(chosen).map(({ id }) => id)).toEqual([
+  expect(shapeMenu(chosen, undefined).map(({ id }) => id)).toEqual([
     "fill",
     "cut",
     "stairs",
@@ -1073,7 +1144,7 @@ it("offers Stairs and Terrace after Build shape for a single-cell box only when 
       );
       if (selected.kind !== "selected")
         throw new Error("Expected a selected cell");
-      expect(shapeMenu(selected).map(({ id }) => id)).toEqual([
+      expect(shapeMenu(selected, undefined).map(({ id }) => id)).toEqual([
         "fill",
         "cut",
         "buildShape",
@@ -1099,7 +1170,7 @@ it("offers Stairs and Terrace after Build shape for a single-cell box only when 
         },
       ]) {
         for (const op of ["stairs", "terrace"] as const) {
-          expect(isShapeEntryOffered(flow, op)).toBe(false);
+          expect(isShapeEntryOffered(flow, op, undefined)).toBe(false);
           expect(chooseStairs(flow, op)).toBe(flow);
         }
       }

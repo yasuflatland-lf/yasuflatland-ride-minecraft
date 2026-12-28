@@ -184,7 +184,7 @@ function setup(
   };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
-  const root = shapeMenu(flow);
+  const root = shapeMenu(flow, undefined);
   const direct = root.findIndex((entry) => entry.id === id);
   if (direct >= 0) return [{ selection: direct }];
   return [
@@ -308,7 +308,11 @@ function menuCase(input: MenuState) {
       );
     case "selected": {
       if (flow.menuLevel === "root")
-        return form(shape, BUILD_FORM.shapeTitle, labels(shapeMenu(flow)));
+        return form(
+          shape,
+          BUILD_FORM.shapeTitle,
+          labels(shapeMenu(flow, undefined)),
+        );
       return form(
         shape,
         BUILD_FORM.buildShapeTitle,
@@ -535,7 +539,9 @@ it("accepts a line menu response after opening clears the undo target", async ()
   const { session, menus, player, cases } = setup();
   const line = select(session, from, cellOf({ ...from, x: 4 }));
   ui.answers.push({
-    selection: shapeMenu(line).findIndex((entry) => entry.id === "cancel"),
+    selection: shapeMenu(line, undefined).findIndex(
+      (entry) => entry.id === "cancel",
+    ),
   });
 
   await menus.showShapeMenu(player);
@@ -568,8 +574,12 @@ it.each(["back", "dismiss", "unanswered"] as const)(
       { translate: BUILD_FORM.buildShapeTitle },
       { translate: BUILD_FORM.shapeTitle },
     ]);
-    expect(ui.forms[0]?.buttons).toEqual(labels(shapeMenu(endpoint)));
-    expect(ui.forms[2]?.buttons).toEqual(labels(shapeMenu(shownEndpoint)));
+    expect(ui.forms[0]?.buttons).toEqual(
+      labels(shapeMenu(endpoint, undefined)),
+    );
+    expect(ui.forms[2]?.buttons).toEqual(
+      labels(shapeMenu(shownEndpoint, undefined)),
+    );
     expect(refresh).toHaveBeenCalledWith(playerId, engine.tick);
     expect(session.flow).toEqual(shownEndpoint);
   },
@@ -601,8 +611,8 @@ it("keeps a dismissed root selection and clears it on Cancel", async () => {
     expect(cases.clear.execute).not.toHaveBeenCalled();
   }
   expect(ui.forms.map((form) => form.buttons)).toEqual([
-    labels(shapeMenu(endpoint)),
-    labels(shapeMenu(shownEndpoint)),
+    labels(shapeMenu(endpoint, undefined)),
+    labels(shapeMenu(shownEndpoint, undefined)),
   ]);
   ui.answers.push(...shapeAnswers(shownEndpoint, "cancel"));
   await menus.showUtilityMenu(player);
@@ -616,6 +626,22 @@ it("returns to aiming on contents Cancel", async () => {
   ui.answers.push({ selection: 2 });
   await menus.showContentsMenu(player);
   expect(session.flow.kind).toBe("point1");
+});
+
+it("labels Stop first in the root and the otherwise empty idle utility menu", async () => {
+  const { session, menus, player, cases } = setup();
+  session.beginEdit("terrain");
+  ui.answers.push({ selection: 0 }, { selection: 0 });
+  await menus.showUtilityMenu(player);
+  expect(ui.forms[0]?.buttons[0]).toEqual({
+    translate: "yasu_build.form.stop_terrain",
+  });
+  session.clearSelection();
+  await menus.showUtilityMenu(player);
+  expect(ui.forms[1]?.buttons).toEqual([
+    { translate: "yasu_build.form.stop_terrain" },
+  ]);
+  expect(cases.stopTerrain.execute).toHaveBeenCalledTimes(2);
 });
 
 it("opens no form for an idle session without history or a confirmed box", async () => {
@@ -698,7 +724,7 @@ it.each(["copy", "cut"] as const)(
   async (kind) => {
     const { menus, player, session } = setup();
     ui.answers.push({
-      selection: shapeMenu(endpoint).findIndex((e) => e.id === kind),
+      selection: shapeMenu(endpoint, undefined).findIndex((e) => e.id === kind),
     });
     await menus.showShapeMenu(player);
     expect(session.flow.kind).toBe("pasteAim");
@@ -708,7 +734,9 @@ it.each(["copy", "cut"] as const)(
 
 function removeAboveAnswer() {
   return {
-    selection: shapeMenu(endpoint).findIndex((e) => e.id === "removeAbove"),
+    selection: shapeMenu(endpoint, undefined).findIndex(
+      (e) => e.id === "removeAbove",
+    ),
   };
 }
 
@@ -824,7 +852,9 @@ it("returns to aiming when Fill below confirmation is dismissed", async () => {
   const { menus, player, cases, session } = setup();
   ui.answers.push(
     {
-      selection: shapeMenu(endpoint).findIndex((e) => e.id === "fillBelow"),
+      selection: shapeMenu(endpoint, undefined).findIndex(
+        (e) => e.id === "fillBelow",
+      ),
     },
     { canceled: true, cancelationReason: "UserClosed" },
   );
@@ -867,7 +897,7 @@ it.each([
       { translate: BUILD_FORM.buildShapeTitle },
       { translate: BUILD_FORM.shapeTitle },
     ]);
-    expect(ui.forms[2]?.buttons).toEqual(labels(shapeMenu(shown)));
+    expect(ui.forms[2]?.buttons).toEqual(labels(shapeMenu(shown, undefined)));
     expect(cases.chooseBoxStep.execute).toHaveBeenCalledWith({
       playerId,
       kind: "cut",
