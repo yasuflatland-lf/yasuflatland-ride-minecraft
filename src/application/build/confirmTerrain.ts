@@ -1,10 +1,8 @@
-import { AIR } from "../../domain/build/blockState";
-import { uniformPattern } from "../../domain/build/edit/pattern";
-import { planFillBelow, planShape } from "../../domain/build/edit/plan";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
-import { shapeOf } from "../../domain/build/shape/shape";
 import { terrainArea, terrainEditBox } from "../../domain/build/terrain/area";
 import { isFillable } from "../../domain/build/terrain/fillable";
+import { terrainPlan } from "../../domain/build/terrain/plan";
+import type { TerrainRequest } from "../../domain/build/terrain/request";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { EditJobs } from "./editJobs";
 import type { BuildBlockWorld } from "./ports/blocks";
@@ -51,20 +49,17 @@ export class ConfirmTerrain {
         ? { message: "building", material }
         : { message: "removing" },
     );
-    const plan =
-      flow.op === "fillBelow"
-        ? planFillBelow(
-            area,
-            material,
-            (cell) =>
-              isFillable(this.world.stateAt(dimensionId, cell)?.typeId, () =>
-                this.world.mayEdit(dimensionId, cell),
-              ),
-            range.minY,
-          )
-        : box
-          ? planShape(shapeOf(box.min, box.max), "fill", uniformPattern(AIR))
-          : [];
+    const request: TerrainRequest = {
+      op: flow.op,
+      area,
+      range,
+      material,
+      isFillable: (cell) =>
+        isFillable(this.world.stateAt(dimensionId, cell)?.typeId, () =>
+          this.world.mayEdit(dimensionId, cell),
+        ),
+    };
+    const plan = terrainPlan(request);
     // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
     session.beginEdit();
     this.jobs.start(playerId, dimensionId, plan, "irreversible");
