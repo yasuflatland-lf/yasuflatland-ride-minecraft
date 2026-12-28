@@ -93,7 +93,7 @@ function runAll(env: Env, maxSteps = 1000) {
     i < maxSteps && env.repo.ids().some((id) => env.repo.get(id)?.isEditing);
     i++
   ) {
-    env.jobs.step();
+    env.jobs.step(0);
   }
 }
 
@@ -285,7 +285,7 @@ describe("EditJobs properties", () => {
     env.fill.execute({ playerId, style: "fill" });
     let last = 0;
     for (let i = 0; i < 5; i++) {
-      env.jobs.step();
+      env.jobs.step(0);
       expect(env.world.writes - last).toBeLessThanOrEqual(
         BUILD_SPEC.blocksPerTick,
       );
@@ -307,8 +307,8 @@ describe("EditJobs properties", () => {
       });
       env.fill.execute({ playerId: p, style: "fill" });
     }
-    env.jobs.step();
-    env.jobs.step();
+    env.jobs.step(0);
+    env.jobs.step(1);
     expect(env.world.stateAt(overworld, cellOf({ x: 0, y: 0, z: 0 }))).toEqual(
       stone,
     );
@@ -420,11 +420,11 @@ describe("edit use cases", () => {
       material: stone,
     });
     env.fill.execute({ playerId, style: "fill" });
-    env.jobs.step();
+    env.jobs.step(0);
     const written = env.world.writes;
     env.repo.remove(playerId);
-    env.jobs.step();
-    env.jobs.step();
+    env.jobs.step(1);
+    env.jobs.step(2);
     expect(env.world.writes).toBe(written);
   });
 

@@ -43,6 +43,7 @@ export async function buildRotateBox(a: Arena): Promise<Outcome> {
     showMessage: (_id, value) => {
       message = value.message;
     },
+    showNotice: () => {},
     showUndoHint: () => {},
     showSize: () => {},
     showMode: () => {},

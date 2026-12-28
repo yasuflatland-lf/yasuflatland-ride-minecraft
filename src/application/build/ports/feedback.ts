@@ -74,7 +74,12 @@ export type BuildMode =
       degrees: Facing4;
     }>;
 
+export type BuildNotice =
+  | Readonly<{ notice: "terrainWaiting"; chunks: number }>
+  | Readonly<{ notice: "terrainDone" | "terrainIdleEnd"; count: number }>;
+
 export interface BuildFeedback {
+  showNotice(playerId: PlayerId, notice: BuildNotice): void;
   /** Chat message so the undo gesture stays visible beyond the action bar. */
   showUndoHint(playerId: PlayerId): void;
   showMessage(playerId: PlayerId, message: BuildMessage): void;

@@ -14,7 +14,10 @@ export interface PlannedChange {
 }
 
 export const SCAN_STEP = Symbol("scan");
-export type PlanStep = PlannedChange | typeof SCAN_STEP;
+export const WAIT_STEP = Symbol("wait");
+export type PlanStep = PlannedChange | typeof SCAN_STEP | typeof WAIT_STEP;
+export type StepReply = "unreadable" | undefined;
+export type EditPlan = Iterable<PlanStep, void, StepReply>;
 
 export interface AppliedChange {
   readonly cell: Cell;

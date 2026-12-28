@@ -271,7 +271,7 @@ it("still sends cell records through edit jobs and keeps busy and empty refusals
   e.undo.execute({ playerId });
   expect(e.session.isEditing).toBe(true);
   expect(e.world.stateAt(overworld, cell)).toEqual(after);
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
   expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
   expect(e.structures.calls).toEqual([]);
@@ -308,7 +308,7 @@ it("retries a blocked newest snapshot before older snapshot and cell entries", (
     { kind: "discard", handle: e.handle },
   ]);
   e.undo.execute({ playerId });
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
   expect(e.session.takeUndo()).toBe("nothingToUndo");
 });

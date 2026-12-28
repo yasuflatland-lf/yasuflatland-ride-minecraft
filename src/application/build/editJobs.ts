@@ -2,11 +2,14 @@
 
 import {
   type EditKind,
+  type EditPlan,
   type EditRecord,
   type PlannedChange,
   type PlanStep,
   SCAN_STEP,
+  type StepReply,
   unrestoredRest,
+  WAIT_STEP,
 } from "../../domain/build/edit/change";
 import {
   decideWrite,
@@ -23,7 +26,7 @@ import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { attempt } from "../shared/isolated";
 import type { Logger } from "../shared/ports/logger";
 import type { BuildBlockWorld } from "./ports/blocks";
-import type { BuildFeedback } from "./ports/feedback";
+import type { BuildFeedback, BuildNotice } from "./ports/feedback";
 import type { BuildPlayers } from "./ports/players";
 import { reportEditCompletion } from "./snapshotEdit";
 import { unstuck } from "./unstuck";
@@ -31,7 +34,12 @@ import { unstuck } from "./unstuck";
 type CellUndoEntry = Extract<UndoEntry, { kind: "cells" }>;
 type EditSelection = Pick<EditRecord, "selection" | "keepEmpty">;
 
+export interface JobWatch {
+  pendingChunks(): number;
+}
+
 interface TickBudget {
+  readonly tick: number;
   remaining: number;
 }
 
@@ -39,7 +47,11 @@ interface Job {
   readonly playerId: PlayerId;
   readonly dimensionId: DimensionId;
   readonly selection: EditSelection;
-  readonly plan: Iterator<PlanStep>;
+  readonly plan: Iterator<PlanStep, void, StepReply>;
+  readonly watch?: JobWatch;
+  reply: StepReply;
+  lastChange?: number;
+  wakeTick?: number;
   readonly kind: EditKind;
   readonly undoEntry?: CellUndoEntry;
   readonly tally: EditTally;
@@ -70,12 +82,15 @@ export class EditJobs {
   start(
     playerId: PlayerId,
     dimensionId: DimensionId,
-    plan: Iterable<PlanStep>,
+    plan: EditPlan,
     kind: EditKind,
     selection: EditSelection = {},
     undoEntry?: CellUndoEntry,
+    watch?: JobWatch,
   ): void {
     this.jobs.push({
+      watch,
+      reply: undefined,
       playerId,
       dimensionId,
       plan: plan[Symbol.iterator](),
@@ -89,11 +104,17 @@ export class EditJobs {
   }
 
   /** Applies at most BUILD_SPEC.blocksPerTick plan steps (scans or writes) across all jobs, round robin, oldest job first. */
-  step(): void {
-    const budget: TickBudget = { remaining: BUILD_SPEC.blocksPerTick };
-    while (budget.remaining > 0 && this.jobs.length > 0) {
-      const share = Math.max(1, Math.ceil(budget.remaining / this.jobs.length));
-      for (const job of [...this.jobs]) {
+  step(tick: number): void {
+    this.jobs = this.jobs.filter((job) => this.repo.get(job.playerId));
+    for (const job of this.jobs) job.lastChange ??= tick;
+    const budget: TickBudget = { tick, remaining: BUILD_SPEC.blocksPerTick };
+    while (budget.remaining > 0) {
+      const ready = this.jobs.filter(
+        (job) => job.wakeTick === undefined || tick >= job.wakeTick,
+      );
+      if (!ready.length) break;
+      const share = Math.ceil(budget.remaining / ready.length);
+      for (const job of ready) {
         if (budget.remaining <= 0) break;
         const session = this.repo.get(job.playerId);
         if (!session) {
@@ -128,16 +149,48 @@ export class EditJobs {
       : [];
     const limit = Math.min(share, budget.remaining);
     for (let used = 0; used < limit; used++) {
-      const next = job.plan.next();
+      const next = job.plan.next(job.reply);
+      job.reply = undefined;
       if (next.done) {
         this.finishJob(job, session);
         return;
       }
+      if (next.value === WAIT_STEP) {
+        this.wait(job, session, budget.tick);
+        return;
+      }
       budget.remaining--;
       if (next.value === SCAN_STEP) continue;
-      this.apply(job, next.value, occupiedCells);
+      this.apply(job, next.value, occupiedCells, budget.tick);
       job.finishedSteps++;
     }
+  }
+
+  private notice(job: Job, notice: BuildNotice): void {
+    attempt(
+      () => this.feedback.showNotice(job.playerId, notice),
+      this.log,
+      () => `build edit notice for ${job.playerId} failed`,
+    );
+  }
+
+  private wait(job: Job, session: BuildSession, tick: number): void {
+    if (job.wakeTick === undefined) {
+      let chunks = 0;
+      attempt(
+        () => {
+          chunks = job.watch?.pendingChunks() ?? 0;
+        },
+        this.log,
+        () => `build edit watch for ${job.playerId} failed`,
+      );
+      this.notice(job, { notice: "terrainWaiting", chunks });
+    }
+    if (tick - (job.lastChange ?? tick) >= BUILD_SPEC.terrainIdleTicks) {
+      this.finishJob(job, session, "idle");
+      return;
+    }
+    job.wakeTick = tick + BUILD_SPEC.terrainRetryTicks;
   }
 
   private failJob(job: Job, session: BuildSession): void {
@@ -165,7 +218,11 @@ export class EditJobs {
     }
   }
 
-  private finishJob(job: Job, session: BuildSession): void {
+  private finishJob(
+    job: Job,
+    session: BuildSession,
+    reason: "done" | "idle" = "done",
+  ): void {
     this.drop(job);
     session.finishEdit(recordOf(job), job.kind);
     const retry =
@@ -179,6 +236,12 @@ export class EditJobs {
       this.log,
       () => `build edit unstuck for ${job.playerId} failed`,
     );
+    if (reason === "idle") {
+      this.notice(job, { notice: "terrainIdleEnd", count: job.tally.changed });
+      return;
+    }
+    if (job.wakeTick !== undefined)
+      this.notice(job, { notice: "terrainDone", count: job.tally.changed });
     attempt(
       () => {
         if (retry) {
@@ -203,6 +266,7 @@ export class EditJobs {
     job: Job,
     change: PlannedChange,
     occupiedCells: readonly string[],
+    tick: number,
   ): void {
     const { dimensionId, kind, tally } = job;
     const { cell, after } = change;
@@ -222,6 +286,8 @@ export class EditJobs {
       change,
       before,
     );
+    if (decision === "unreadable") job.reply = "unreadable";
+    if (changed) job.lastChange = tick;
     tally.changed += changed;
     tally.skipped += skipped;
     tally.unreadable += unreadable;

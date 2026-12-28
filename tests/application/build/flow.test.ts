@@ -269,7 +269,7 @@ it("confirms the chosen shape with the captured material, keeping its box select
     box: cellBox(from, to),
   });
   expect(e.session.isEditing).toBe(true);
-  e.jobs.step();
+  e.jobs.step(0);
   expect(e.world.writes).toBe(8);
   expect(e.world.stateAt(overworld, from)).toEqual(stone);
   expect(

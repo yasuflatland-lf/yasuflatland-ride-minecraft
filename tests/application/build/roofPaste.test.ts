@@ -172,7 +172,7 @@ it("confirms roof cells and retains their bounding box for copying", async () =>
           dimensionId: overworld,
           box: { min: base.min, max: { ...base.max, y: 64 + height - 1 } },
         });
-        e.jobs.step();
+        e.jobs.step(0);
         expect(e.world.writes).toBe(roofCount(spec, hollow));
         for (const at of roofCells(spec, hollow))
           expect(e.world.stateAt(overworld, at)).toEqual(stone);
@@ -199,7 +199,7 @@ it.each([1, 5])(
       playerId,
       fill: "hollow",
     });
-    e.jobs.step();
+    e.jobs.step(1);
     expect(e.world.writes).toBe(43);
     expect(e.session.confirmedBox?.box).toEqual(boxWithHeight(base, 3));
     const stateAt = (x: number, y: number, z: number) =>
@@ -230,7 +230,7 @@ it.each([1, 5])(
       new FakeBuildPlayers(),
     );
     undo.execute({ playerId });
-    e.jobs.step();
+    e.jobs.step(2);
     expect(e.session.confirmedBox?.box).toEqual(original);
     for (const at of cellsOf(boxWithHeight(base, 3)))
       expect(e.world.stateAt(overworld, at)).toEqual(AIR);
@@ -384,7 +384,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
           [...cellsOf(box)].map((at) => [nether, at]),
         );
         expect(e.session.flow).toEqual(beginPasteAim());
-        e.jobs.step();
+        e.jobs.step(0);
         for (const [index, at] of [...cellsOf(box)].entries())
           expect(e.world.stateAt(nether, at)).toEqual(expected[index]);
       },
@@ -469,7 +469,7 @@ it.each(["gable", "hip"] as const)(
     expect(e.session.flow).toBe(flow);
     expect(e.session.isEditing).toBe(false);
     expect(e.session.confirmedBox).toBeUndefined();
-    e.jobs.step();
+    e.jobs.step(0);
     expect(e.world.writes).toBe(0);
   },
 );
@@ -518,7 +518,7 @@ it("confirms solid tubes and rejects oversized solids without consuming the flow
             max: { ...base.max, y: base.min.y + height - 1 },
           },
         });
-        e.jobs.step();
+        e.jobs.step(0);
         expect(e.world.writes).toBe(placementOf(kind).count(spec, "tube"));
         for (const at of placementOf(kind).cells(spec, "tube"))
           expect(e.world.stateAt(overworld, at)).toEqual(stone);
