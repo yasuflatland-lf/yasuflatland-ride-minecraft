@@ -49,6 +49,75 @@ it("drains higher layers first in a fully open prism", () => {
   expect(writes).toBe(216);
 });
 
+it("scans one seed and one probe per unloaded chunk before waiting", () => {
+  const side = 2048;
+  const loaded = 32;
+  const area = cellBox(
+    cellOf({ x: 0, y: 0, z: 0 }),
+    cellOf({ x: side - 1, y: 1, z: side - 1 }),
+  );
+  let reads = 0;
+  const plan = fill(area, ({ x, z }) => {
+    reads++;
+    return x < loaded && z < loaded ? "barrier" : "unreadable";
+  });
+  const pending = (side / 16) ** 2 - (loaded / 16) ** 2;
+  const expected = loaded ** 2 + 2 * pending;
+  const steps = plan.steps[Symbol.iterator]();
+  expect(steps.next().value).toBe(SCAN_STEP);
+  expect(reads).toBe(0);
+  let scans = 1;
+  while (scans < expected && steps.next().value === SCAN_STEP) scans++;
+  expect(scans).toBe(expected);
+  expect(steps.next().value).toBe(WAIT_STEP);
+  expect(reads).toBe(expected);
+  expect(plan.pendingChunks()).toBe(pending);
+});
+
+it("resumes clipped tiles under independent chunk and cell delays", () => {
+  const area = cellBox(
+    cellOf({ x: -19, y: -1, z: -13 }),
+    cellOf({ x: 9, y: 1, z: 18 }),
+  );
+  const delay = fc.integer({ min: 0, max: 4 });
+  fc.assert(
+    fc.property(
+      fc.func(delay),
+      fc.func(delay),
+      fc.func(fc.boolean()),
+      (chunkDelay, cellDelay, barrier) => {
+        function collect(delayed: boolean) {
+          let round = 0;
+          const written = new Set<string>();
+          const plan = fill(area, (cell) => {
+            const { x, y, z } = cell;
+            const chunk = chunkDelay(Math.floor(x / 16), Math.floor(z / 16));
+            // Interrupt the first tile after one cell even for constant schedules.
+            const ready =
+              y === 1 && z === 18 && x >= 8 ? 9 - x : chunk + cellDelay(cell);
+            if (delayed && round < ready) return "unreadable";
+            return barrier(cell) ? "barrier" : "open";
+          });
+          for (const step of plan.steps) {
+            if (step === SCAN_STEP) continue;
+            if (step === WAIT_STEP) {
+              if (!delayed || ++round > 8) throw new Error("Unexpected wait");
+              continue;
+            }
+            const key = cellKey(step.cell);
+            if (written.has(key)) throw new Error("Duplicate write");
+            written.add(key);
+          }
+          expect(plan.pendingChunks()).toBe(0);
+          return written;
+        }
+        expect(collect(true)).toEqual(collect(false));
+      },
+    ),
+    { numRuns: 10 },
+  );
+});
+
 it("counts unprobed groups and restores only the chunks still unreadable", () => {
   const area = cellBox(
     cellOf({ x: 15, y: 0, z: 0 }),
