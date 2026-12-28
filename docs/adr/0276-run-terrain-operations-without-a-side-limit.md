@@ -71,4 +71,4 @@ Large, tall areas take a long time because Rule B costs Remove above one step pe
 
 The owner may need to walk back to load distant chunks. While a terrain job waits for chunks, the owner's build session still refuses other edits as `busy` until the job ends or the owner stops it. A stop or timeout can leave a partial edit that cannot be undone. To finish it, the owner must select the area and run the operation again.
 
-Implementation follows in pull requests #3374 to #3380. Until then, [Build tools](../specs/build-tools.md) describes the current behavior.
+Issues #3374 to #3380 cover the implementation and its documentation. [Build tools](../specs/build-tools.md) describes the current behavior.

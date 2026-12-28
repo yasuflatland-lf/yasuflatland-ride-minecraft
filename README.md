@@ -40,6 +40,8 @@ The SUV, sports boat, and camper each seat 4; the scooter seats 2; the bulldozer
 
 Items other than vehicles, such as the 20 pieces of camping gear made to decorate a parked camper, the Building Tools group (Selection Wand, Paste Rotate, Paste Place, Structure Placer, Build Undo, Spawn Glass, Blade Up/Down, Wide Blade, Road Paver, Warp Tool, and Warp Block), are listed in [the item groups](docs/items/README.md).
 
+In the Selection Wand menu, **Remove above** clears blocks above the selected area's lower point. **Fill below** fills air and liquid under the area's higher point. Neither edit has a side limit or Undo. Fill below rejects selections over 134,217,728 cells (width × depth × layers from the dimension floor through the higher point). The job waits for unloaded parts and processes them when someone comes near. It ends after 5 minutes of waiting without a block change, or you can choose **Stop terrain edit** in the wand menu. See [Shaping terrain](docs/items/building-tools.md#shaping-terrain).
+
 ## Installing
 
 Download `yasuflatland-ride-<version>.mcaddon` from the [latest release](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/releases/latest) and open it on your device; on iPad, follow [these steps](docs/installing-on-ipad.md). Turn on **Yasuflatland Ride** under a world's Behavior Packs; no experiments are needed. Players who join a server that already has the packs do not need to install anything: the server sends the Resource Pack when they join, so accept the download prompt. To play on a Realm, upload a world that has the packs turned on, as described in [Installing on a Realm](docs/installing-on-a-realm.md).
