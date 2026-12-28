@@ -38,6 +38,17 @@ For a roof, aim to choose its height from the lowest selected layer, press to co
 
 After a build, its bounds stay selected and available for Copy. Build Undo restores the pre-build bounds while the build result is still selected. Paste Rotate turns a fixed selection in place, and Build Undo restores the previous blocks and box after each turn. [ADR 0245](../adr/0245-rotate-build-wand-boxes-with-the-engine-structure.md)
 
+## Shaping terrain
+
+With two points selected, open the wand menu and choose **Remove above** or **Fill below**. Both use the selected width and depth with no side limit. Read the height range before confirming. Neither edit has Undo.
+
+- **Remove above** keeps the lower point's layer as the floor and clears blocks above it. Unsupported blocks can fall.
+- **Fill below** uses the first block's material. It fills air and liquids connected to the higher point's layer, including pockets under overhangs. Sealed cavities stay empty. The wand refuses a fill over 134,217,728 cells. Multiply width × depth × layers, counting every layer from the dimension floor through the higher point, inclusive.
+
+Unloaded parts wait until any player comes close enough to load them. The first wait sends a chat message. In build mode, the action bar shows how many blocks have changed and how many chunks are waiting to load. Progress is hidden while you aim to set a height or position a paste. If the job waits for 5 minutes without changing a block, it stops and reports the partial count in chat.
+
+Choose **Stop terrain edit** at the top of the selection or utility menu to stop at once. You keep the selection and the changes so far. Leaving the server or changing dimension also ends the job. A restart or `/reload` clears it. To finish the remaining area, start a new edit.
+
 ## Utility menu and paste
 
 From idle, press the wand on air to open the utility menu for applicable Copy, Undo, and Clear selection actions. After Copy or Cut, tap a block with the wand to set the target. The outline snaps to the ground under the clipboard footprint. The yellow mark shows the block you tapped. The white cube marks the snapped corner of the box.
