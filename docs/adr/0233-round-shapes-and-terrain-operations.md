@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Decided in: #1401
+- Superseded in part by: [0276](0276-run-terrain-operations-without-a-side-limit.md): Decision 3's side limit and the handling of unreadable cells in Decisions 4 and 5
 - Date: 2026-11-06
 - Supersedes in part: [0198](0198-one-build-wand-without-a-bulldozer.md): Decision 11's single edit limit for terrain operations
 - Supersedes in part: [0201](0201-build-wand-cylinder-and-cube.md): Decision 6's exclusion of spheres and sideways cylinders
