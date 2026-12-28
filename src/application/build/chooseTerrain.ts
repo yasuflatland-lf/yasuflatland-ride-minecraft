@@ -17,7 +17,9 @@ export class ChooseTerrain {
 
   execute({ playerId, op }: { playerId: PlayerId; op: TerrainOp }): void {
     const session = this.repo.getOrCreate(playerId);
-    const result = session.chooseTerrain(op);
+    const result = session.chooseTerrain(op, (id) =>
+      this.world.heightRange(id),
+    );
     if (!result) return;
     if (result.refused !== "tooLarge") {
       this.feedback.showMessage(playerId, { message: result.refused });

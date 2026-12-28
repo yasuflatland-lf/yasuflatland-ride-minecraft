@@ -4,6 +4,7 @@ import type { CellBox } from "../box";
 import type { HeightRange } from "../heightRange";
 import type { TerrainOp } from "./area";
 import type { ColumnTop } from "./column";
+import type { CellRead } from "./fillable";
 
 export type TerrainRequest = Readonly<{
   op: TerrainOp;
@@ -11,5 +12,5 @@ export type TerrainRequest = Readonly<{
   range: HeightRange;
   material: BlockState;
   columnTop: (x: number, z: number) => ColumnTop;
-  isFillable: (cell: Cell) => boolean;
+  readCell: (cell: Cell) => CellRead;
 }>;

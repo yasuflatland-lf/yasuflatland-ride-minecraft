@@ -4,12 +4,13 @@ import { virtualEndPoint } from "../../../../src/domain/build/aim/aim";
 import { cellBox, contains } from "../../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../../src/domain/build/spec";
 import {
+  fillMarkCount,
   fitsTerrainLimit,
   terrainArea,
   terrainEditBox,
   terrainSides,
 } from "../../../../src/domain/build/terrain/area";
-import { isFillable } from "../../../../src/domain/build/terrain/fillable";
+import { readForFill } from "../../../../src/domain/build/terrain/fillable";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import {
   NETHER_RANGE,
@@ -109,24 +110,30 @@ describe("terrainEditBox", () => {
 });
 
 describe("fitsTerrainLimit", () => {
-  it("limits only Fill below by side length, inclusive, regardless of height", async () => {
-    const limit = BUILD_SPEC.maxTerrainSide;
-    const side = fc.oneof(
-      fc.integer({ min: 1, max: limit * 2 }),
-      fc.constantFrom(limit - 1, limit, limit + 1),
+  it("accepts exactly the mark cap and rejects one layer more", () => {
+    const origin = cellOf({ x: 0, y: 0, z: 0 });
+    const area = cellBox(origin, cellOf({ x: 1023, y: 127, z: 1023 }));
+    expect(fillMarkCount(area, 128)).toBe(0);
+    expect(fillMarkCount(area, 0)).toBe(BUILD_SPEC.maxFillMarks);
+    expect(fitsTerrainLimit("fillBelow", area, NETHER_RANGE)).toBe(true);
+    expect(fitsTerrainLimit("fillBelow", area, { minY: -1, maxY: 127 })).toBe(
+      false,
     );
-    await fc.assert(
-      fc.property(side, side, cell, (sx, sz, origin) => {
-        const to = cellOf({
-          x: origin.x + sx - 1,
-          y: OVERWORLD_RANGE.maxY,
-          z: origin.z + sz - 1,
-        });
-        const area = cellBox(origin, to);
-        expect(terrainSides(area)).toEqual({ x: sx, z: sz });
-        expect(fitsTerrainLimit("removeAbove", area)).toBe(true);
-        expect(fitsTerrainLimit("fillBelow", area)).toBe(
-          sx <= BUILD_SPEC.maxTerrainSide && sz <= BUILD_SPEC.maxTerrainSide,
+  });
+
+  it("limits only Fill below by mark count regardless of side length", () => {
+    const side = fc.integer({ min: 1, max: 2000 });
+    fc.assert(
+      fc.property(side, side, fc.integer({ min: -64, max: 319 }), (x, z, y) => {
+        const area = cellBox(cellOf({ x: 1, y, z: 1 }), cellOf({ x, y, z }));
+        const count = x * z * (y - OVERWORLD_RANGE.minY + 1);
+        expect(terrainSides(area)).toEqual({ x, z });
+        expect(fillMarkCount(area, OVERWORLD_RANGE.minY)).toBe(count);
+        expect(fitsTerrainLimit("removeAbove", area, OVERWORLD_RANGE)).toBe(
+          true,
+        );
+        expect(fitsTerrainLimit("fillBelow", area, OVERWORLD_RANGE)).toBe(
+          count <= BUILD_SPEC.maxFillMarks,
         );
       }),
     );
@@ -165,14 +172,18 @@ it("fills only readable air and fluids that can be edited", async () => {
       ),
       fc.boolean(),
       (open, editable) => {
-        expect(isFillable(open, () => editable)).toBe(editable);
+        expect(readForFill(open, () => editable)).toBe(
+          editable ? "open" : "barrier",
+        );
         const unexpectedProtectionCheck = () => {
           throw new Error("Closed or unreadable cells skip protection checks");
         };
-        expect(isFillable("minecraft:stone", unexpectedProtectionCheck)).toBe(
-          false,
+        expect(readForFill("minecraft:stone", unexpectedProtectionCheck)).toBe(
+          "barrier",
         );
-        expect(isFillable(undefined, unexpectedProtectionCheck)).toBe(false);
+        expect(readForFill(undefined, unexpectedProtectionCheck)).toBe(
+          "unreadable",
+        );
       },
     ),
   );

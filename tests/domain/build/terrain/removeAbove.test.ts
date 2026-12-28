@@ -15,7 +15,7 @@ const request = {
   area,
   range: { minY: -64, maxY: 5 },
   material: AIR,
-  isFillable: () => false,
+  readCell: () => "barrier" as const,
 } as const;
 
 const column = fc.record({

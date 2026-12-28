@@ -226,7 +226,8 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
               from: confirmed.min,
               to: confirmed.max,
             });
-            if (confirmed === box) e.session.chooseTerrain("removeAbove");
+            if (confirmed === box)
+              e.session.chooseTerrain("removeAbove", () => OVERWORLD_RANGE);
             else e.session.chooseStairs("stairs");
             expect(e.session.backToAiming()).toBe(true);
             if (kind !== "point1") {

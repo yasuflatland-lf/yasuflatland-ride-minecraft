@@ -504,9 +504,9 @@ it.each([OVERWORLD_RANGE.maxY, 511, 127, 255])(
   },
 );
 
-it("ends the shape menu when Fill below exceeds the side limit", () => {
+it("ends the shape menu when Fill below exceeds the mark cap", () => {
   const { session, choices, cases } = setupMenuChoices();
-  select(session, from, cellOf({ ...from, x: 32 }));
+  select(session, from, cellOf({ ...from, x: 2000, z: 2000, y: 127 }));
   choices.openShapeMenu(playerId, tick);
   const shown = session.flow;
   expect(choices.chooseShape(playerId, "fillBelow", tick)).toBe("done");

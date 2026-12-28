@@ -288,13 +288,16 @@ export class BuildSession {
     return "confirm";
   }
 
-  chooseTerrain(op: TerrainOp) {
+  chooseTerrain(
+    op: TerrainOp,
+    rangeOf: (dimensionId: DimensionId) => HeightRange,
+  ) {
     const flow = this.currentFlow;
     if (flow.kind !== "selected") return { refused: "noSelection" } as const;
     if (op === "fillBelow" && !isFillMaterial(flow.selection.material))
       return { refused: "fillMaterialRefused" } as const;
     const area = terrainArea(flow.selection.box, flow.taps);
-    if (!fitsTerrainLimit(op, area))
+    if (!fitsTerrainLimit(op, area, rangeOf(flow.selection.dimensionId)))
       return {
         refused: "tooLarge",
         area,

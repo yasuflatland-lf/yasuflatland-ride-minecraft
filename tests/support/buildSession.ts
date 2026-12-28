@@ -98,7 +98,7 @@ export function enterHeightStep(
 
 export function enterTerrainConfirm(session: BuildSession, op: TerrainOp) {
   requireFlow(session, "selected");
-  session.chooseTerrain(op);
+  session.chooseTerrain(op, () => OVERWORLD_RANGE);
   return requireFlow(session, "terrainConfirm");
 }
 

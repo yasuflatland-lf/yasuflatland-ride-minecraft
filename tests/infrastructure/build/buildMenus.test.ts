@@ -822,7 +822,9 @@ it("ignores a terrain answer after another confirmation replaces the flow", asyn
   session.backToAiming();
   session.tapAir(to, OVERWORLD_RANGE);
   session.confirmLiveHeight();
-  expect(session.chooseTerrain("removeAbove")).toBeUndefined();
+  expect(
+    session.chooseTerrain("removeAbove", () => OVERWORLD_RANGE),
+  ).toBeUndefined();
   const replacement = session.flow;
   expect(replacement.kind).toBe("terrainConfirm");
   close({ selection: 0 });

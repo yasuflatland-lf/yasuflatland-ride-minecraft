@@ -3329,6 +3329,31 @@ export function buildFillBelowPit(a: Arena): Promise<Outcome> {
   });
 }
 
+export function buildFillBelowWide(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const width = 33;
+    const floor = f.region(width, 1, 1, f.cell(0, -2));
+    const pit = f.region(width, 2, 1, f.cell(0, -1));
+    for (const cell of floor) f.block(cell).setType("minecraft:stone");
+    for (const cell of pit) f.block(cell).setType("minecraft:air");
+    await f.select(f.cell(width - 1));
+    // The first tap places a stone corner inside the pit.
+    const expected = pit.length - 1;
+    const chosen = await f.menu("shape", "fillBelow");
+    check(chosen.flow.kind === "terrainConfirm", "Wide fill refused");
+    check(
+      f.count(pit, "minecraft:air") === expected,
+      "Wrote before confirmation",
+    );
+    const done = await f.menu("terrain", "confirm");
+    check(
+      done.message === "editDoneCount" && done.count === expected,
+      `Wide fill returned ${done.message} with count ${done.count}`,
+    );
+    check(f.count(pit) === pit.length, "Wide fill left a hole in the pit");
+  });
+}
+
 export function buildFillBelowOverhang(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     await fillBelowPit(f);

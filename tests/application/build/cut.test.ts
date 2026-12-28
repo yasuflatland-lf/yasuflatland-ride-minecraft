@@ -304,7 +304,7 @@ it("restores failed cuts without changing the session or discarding prior handle
             from: origin,
             to: origin,
           });
-          e.session.chooseTerrain("removeAbove");
+          e.session.chooseTerrain("removeAbove", () => OVERWORLD_RANGE);
           expect(e.session.backToAiming()).toBe(true);
           e.session.tapAir(end, OVERWORLD_RANGE);
         } else {
@@ -444,7 +444,7 @@ it.each(["tooLarge", "busy", "busyTerrain"] as const)(
     const confirmed = e.session.confirmedBox;
     if (!confirmed) throw new Error("Expected confirmed box");
     e.session.confirmBox(confirmed, { from: origin, to: origin });
-    e.session.chooseTerrain("removeAbove");
+    e.session.chooseTerrain("removeAbove", () => OVERWORLD_RANGE);
     expect(e.session.backToAiming()).toBe(true);
     e.session.tapAir(end, OVERWORLD_RANGE);
     e.session.confirmTappedSpan(OVERWORLD_RANGE);
