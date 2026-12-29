@@ -30,7 +30,7 @@ jobs:
           fi
 
       - if: steps.runner.outputs.present == 'true'
-        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
 
       - if: steps.runner.outputs.present == 'true'
         uses: ./.github/actions/generated-files
@@ -76,7 +76,7 @@ jobs:
           fi
 
       - if: steps.runner.outputs.present == 'true'
-        uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
 
       - if: steps.runner.outputs.present == 'true'
         run: pnpm install --frozen-lockfile
