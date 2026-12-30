@@ -248,7 +248,7 @@ yasu_build.message.cut_incomplete=カットで一部のブロックを消せま�
 yasu_build.form.stop_terrain=地形の作業を止める
 yasu_build.form.remove_above=上を削除
 yasu_build.form.remove_above_title=上を削除
-yasu_build.form.remove_above_body=上を削除: %s x %s ブロックの範囲を y %s から y %s まで消します。元に戻せません。上にあるものが落ちる場合があります。読み込まれていない場所は、近づくと処理されます。
+yasu_build.form.remove_above_body=上を削除: %s x %s ブロックの範囲を y %s から y %s まで消します。宝箱なども中身ごと消えます。元に戻せません。上にあるものが落ちる場合があります。読み込まれていない場所は、近づくと処理されます。
 yasu_build.form.confirm=実行
 yasu_build.message.removing=削除しています。
 

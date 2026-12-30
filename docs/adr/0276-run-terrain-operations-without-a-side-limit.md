@@ -60,7 +60,7 @@ The adapter implements Rule B. A loaded all-air column returns `undefined` and a
 ### Unchanged
 
 - Neither operation can be undone. Keep no history or blocks for Undo. Undo still addresses the previous undoable edit and skips conflicts (0232).
-- Apply Cut's per-cell protections and keep the original selection available for Copy.
+- Both operations skip protected cells (vehicle space, tent space and blocks tagged `yasu_ride:laid`) and keep the original selection available for Copy. Remove above clears even kept types outside protected cells. Fill below still treats kept types as barriers.
 - Keep the owner's automatic escape if the edit buries them.
 - Refuse falling and support-dependent materials for Fill below.
 - Share 4,096 steps per tick across all edit jobs.
