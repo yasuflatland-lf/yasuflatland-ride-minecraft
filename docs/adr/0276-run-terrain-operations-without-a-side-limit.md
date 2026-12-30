@@ -19,9 +19,11 @@ Can `dimension.getTopmostBlock` distinguish a loaded all-air column from an unlo
 
 ### Measurement: drops when a block is erased
 
-On 2026-12-30 the in-game scenario `build_erase_drops` (#3392) ran on Bedrock Dedicated Server 1.26.71.1 in a flat world with no player connected. The test pack declares `@minecraft/server` 2.0.0 and the Behavior Pack declares 2.2.0.
+On 2026-12-30 the in-game scenario `build_erase_drops` (#3392) ran five times on Bedrock Dedicated Server 1.26.71.1 in a flat world with no player connected. The test pack declares `@minecraft/server` 2.0.0 and the Behavior Pack declares 2.2.0.
 
 The scenario erased each cell with `BedrockBlockWorld.setState(..., AIR)`, which calls `Block.setPermutation`. For each populated case it placed and filled the block again and erased it with a one-cell `fill ... air`. It recorded entity spawns near the cell for 5 ticks after each write. For `setPermutation`, `dt` is the number of ticks since the write and `d` is the distance in blocks outside the written cell's box along the axis with the greatest overhang. A dash in the `fill` column means the scenario skipped the repeat.
+
+Drop positions are random on every run. The table shows one run, with one drop per case that produced an item. A small `d` in a row does not mean that case has spare margin below the 1-block limit.
 
 | Case                                                   | Filled via     | `setPermutation` count | Max `dt` | Max `d` | `fill` count | What dropped                  |
 | ------------------------------------------------------ | -------------- | ---------------------: | -------: | ------: | -----------: | ----------------------------- |
@@ -59,9 +61,19 @@ The scenario erased each cell with `BedrockBlockWorld.setState(..., AIR)`, which
 - Neither the inventory component nor `replaceitem` could fill the decorated pot, so both writes were measured with the pot empty.
 - The populated shulker box dropped nothing with `setPermutation`.
 - Erasing the first half of the double chest with `fill` left the second half empty. The scenario refilled it before erasing it. With `setPermutation` the second half kept its emerald.
-- The white carpet dropped farthest outside the cell (`d` = 0.9923).
+- Every dependent block, including both bed halves, was air after the erase.
 
-**Erase Rule A** applies because every drop from `setPermutation` appeared on the tick of the write or the next tick (`dt` = 0 or 1) and at most 1 block outside the written cell on any axis (`d` at most 1). For [4/6] (#3395), Remove above only needs to sweep items dropped by the erase within those time and distance limits. This rule is independent of Rule A and Rule B in the `getTopmostBlock` measurement below.
+Across all five runs, the largest observed `d` was 0.9923 for the white carpet in the run shown above.
+
+- For white carpet, `d` ranged from 0.4593 to 0.9923.
+- For the wall sign, `d` ranged from 0.3853 to 0.8525.
+- For the jukebox, `d` ranged from 0.1540 to 0.7342.
+- For the wall torch, `d` ranged from 0.3172 to 0.6523 over four runs. The fixture failed in the first run.
+- For the lower half of the oak door, `d` ranged from 0.1773 to 0.3769.
+
+All other item drops had `d` = 0.0000 in every run in which they were measured.
+
+**Erase Rule A** applies. Across all five runs, every observed drop from `setPermutation` appeared on the tick of the write or the next tick (`dt` = 0 or 1) and at most 1 block outside the written cell on any axis (`d` at most 1). For [4/6] (#3395), Remove above only needs to sweep items dropped by the erase within those time and distance limits. This rule is independent of Rule A and Rule B in the `getTopmostBlock` measurement below.
 
 ## Decision
 
