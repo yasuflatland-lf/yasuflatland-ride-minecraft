@@ -1,4 +1,5 @@
 import {
+  type Block,
   type BlockPermutation,
   BlockVolume,
   InputMode,
@@ -122,6 +123,12 @@ interface Reply {
 }
 export function check(ok: boolean, detail: string): asserts ok {
   if (!ok) throw new Error(detail);
+}
+
+// Replacing a filled container spills its contents, and the items outlive the
+// scenario long enough to fail a later one that expects a clean arena.
+function emptyContainer(block: Block): void {
+  block.getComponent("minecraft:inventory")?.container?.clearAll();
 }
 
 export async function withBuilder(
@@ -310,8 +317,11 @@ export async function withBuilder(
       if (player.isValid) await tap("clear");
     } finally {
       system.afterEvents.scriptEventReceive.unsubscribe(listener);
-      for (const { cell, permutation } of saved.values())
-        a.dim.getBlock(cell)?.setPermutation(permutation);
+      for (const { cell, permutation } of saved.values()) {
+        const block = a.dim.getBlock(cell);
+        if (block) emptyContainer(block);
+        block?.setPermutation(permutation);
+      }
       if (player.isValid) {
         inventory.setItem(slot, item);
         inventory.setItem(otherSlot, otherItem);
@@ -2926,8 +2936,11 @@ export function buildCutStructure(a: Arena): Promise<Outcome> {
       );
     } finally {
       for (const entity of entities()) entity.remove();
-      for (const cell of [...source, ...target])
-        f.block(cell).setType("minecraft:air");
+      for (const cell of [...source, ...target]) {
+        const block = f.block(cell);
+        emptyContainer(block);
+        block.setType("minecraft:air");
+      }
       await f.switchItem();
     }
   });
@@ -3809,10 +3822,11 @@ export function buildPasteRotate(a: Arena): Promise<Outcome> {
 }
 
 function placeControlFurniture(f: Fixture, source: Cell[]): void {
-  for (const c of source)
-    f.block(c).setType(
-      c.y === f.cell().y ? "minecraft:stone" : "minecraft:air",
-    );
+  for (const c of source) {
+    const block = f.block(c);
+    emptyContainer(block);
+    block.setType(c.y === f.cell().y ? "minecraft:stone" : "minecraft:air");
+  }
   const chest = f.block(f.cell(1, 1, 1));
   chest.setType("minecraft:chest");
   chest
