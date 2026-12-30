@@ -7,8 +7,8 @@ import {
 import type { Clock } from "../../../application/vehicle/ports/shared";
 import { KEPT_BLOCKS } from "../../../domain/shared/keptBlocks";
 import type { CutColumn } from "../../../domain/vehicle/cut";
+import { DropSweep } from "../../shared/engine/dropSweep";
 import { AIR_BLOCK, LAID_BLOCK_TAG } from "../../shared/identifiers";
-import { DropSweep } from "./dropSweep";
 
 /**
  * The highest cell of the unbroken non-air run from `start` up, or `start - 1`
@@ -35,7 +35,7 @@ function nonAirTop(
 export class BladeCuts {
   constructor(
     clock: Clock,
-    private readonly drops: DropSweep = new DropSweep(clock),
+    private readonly drops: DropSweep = new DropSweep(() => clock.now()),
   ) {}
 
   /** Clears each column in `dimension` with one filtered fill (ADR 0137). */
