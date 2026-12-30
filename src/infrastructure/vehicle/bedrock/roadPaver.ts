@@ -3,8 +3,8 @@ import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { PLACE_KEPT_BLOCKS } from "../../../domain/shared/keptBlocks";
 import type { Pave } from "../../../domain/vehicle/pave";
+import type { DropSweep } from "../../shared/engine/dropSweep";
 import { LAID_BLOCK_TAG } from "../../shared/identifiers";
-import type { DropSweep } from "./dropSweep";
 
 const KEPT = new Set(PLACE_KEPT_BLOCKS);
 

@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../src/domain/shared/cells";
 import { PLACE_KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
-import type { DropSweep } from "../../../../src/infrastructure/vehicle/bedrock/dropSweep";
+import type { DropSweep } from "../../../../src/infrastructure/shared/engine/dropSweep";
 import { RoadPaver } from "../../../../src/infrastructure/vehicle/bedrock/roadPaver";
 import {
   BlockPermutation as permutations,
