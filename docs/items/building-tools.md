@@ -42,7 +42,7 @@ After a build, its bounds stay selected and available for Copy. Build Undo resto
 
 With two points selected, open the wand menu and choose **Remove above** or **Fill below**. Both use the selected width and depth with no side limit. Read the height range before confirming. Neither edit has Undo.
 
-- **Remove above** keeps the lower point's layer as the floor and clears blocks above it. Unsupported blocks can fall.
+- **Remove above** keeps the lower point's layer as the floor and clears all blocks above it up to the world ceiling except protected blocks and spaces. Chests and other containers disappear with their contents. Unsupported blocks can fall.
 - **Fill below** uses the first block's material. It fills air and liquids connected to the higher point's layer, including pockets under overhangs. Sealed cavities stay empty. The wand refuses a fill over 134,217,728 cells. Multiply width × depth × layers, counting every layer from the dimension floor through the higher point, inclusive.
 
 Unloaded parts wait until any player comes close enough to load them. The first wait sends a chat message. In build mode, the action bar shows how many blocks have changed and how many chunks are waiting to load. Progress is hidden while you aim to set a height or position a paste. If the job waits for 5 minutes without changing a block, it stops and reports the partial count in chat.
@@ -91,7 +91,7 @@ The structure stays saved when you end pasting. Only turning saves a front. Save
 
 ## What is never edited
 
-Vehicles and their space, tents and their space, and blocks laid by the add-on are kept by every edit; a paste or cut that overlaps them is refused as a whole. Shapes, roofs, Remove above, and Fill below also keep containers, signs, hanging signs, spawners, vaults, command blocks, structure blocks, and jigsaws. Paste and Cut do not: they replace or empty the whole box.
+Vehicles and their space, tents and their space, and blocks laid by the add-on are kept by every edit. A paste or cut that overlaps them is refused as a whole. Shapes, roofs, solids, Stairs, Terrace, Fill below, and Spawn Glass also keep containers, signs, hanging signs, spawners, vaults, command blocks, structure blocks, and jigsaws. Undoing a build keeps these blocks too. Remove above clears these blocks unless they are in a protected space or laid by the add-on. Paste and Cut replace or empty the whole box. Undoing either restores the whole box.
 
 ## Limits
 

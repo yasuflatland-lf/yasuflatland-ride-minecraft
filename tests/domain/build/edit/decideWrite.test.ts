@@ -1,12 +1,33 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
+import { eraseChange } from "../../../../src/domain/build/edit/change";
 import {
   decideWrite,
   keepsUndoEntry,
   tallyWrite,
 } from "../../../../src/domain/build/edit/decideWrite";
+import { BUILD_KEPT_BLOCKS } from "../../../../src/domain/build/edit/guard";
 import { cellOf } from "../../../../src/domain/shared/cells";
+import { PLACE_KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
+
+it("erases every kept type only when the cell permits edits", async () => {
+  const types = [...PLACE_KEPT_BLOCKS, ...BUILD_KEPT_BLOCKS];
+  const erase = eraseChange(cellOf({ x: 0, y: 64, z: 0 }));
+  const ordinary = { cell: erase.cell, after: erase.after };
+  await fc.assert(
+    fc.property(fc.constantFrom(...types), (type) => {
+      const before = blockStateOf(type);
+      expect(decideWrite(before, erase, () => true)).toBe("write");
+      expect(decideWrite(before, erase, () => false)).toBe("skip");
+      expect(decideWrite(before, ordinary, () => true)).toBe("skip");
+    }),
+    {
+      numRuns: types.length,
+      examples: types.map((type): [string] => [type]),
+    },
+  );
+});
 
 it("keeps Undo only with zero changes and unreadable cells", async () => {
   const count = fc.oneof(fc.constant(0), fc.integer({ min: 1 }));

@@ -21,7 +21,8 @@ export function decideWrite(
   )
     return sameBlockState(before, change.after) ? "unchanged" : "conflict";
   if (sameBlockState(before, change.after)) return "unchanged";
-  if (isKeptState(before) || !mayEdit()) return "skip";
+  if ((change.mode !== "erase" && isKeptState(before)) || !mayEdit())
+    return "skip";
   return "write";
 }
 

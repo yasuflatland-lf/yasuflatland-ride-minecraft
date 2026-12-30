@@ -267,22 +267,71 @@ it("leaves an earlier edit undoable and skips the cells Remove above changed", (
   expect(e.session.hasHistory).toBe(false);
 });
 
-it("keeps protected and kept cells and clears the rest", () => {
+it("skips a new chest when undoing a shape after Remove above", () => {
+  const e = setup();
+  const target = cellOf({ x: 0, y: 61, z: 0 });
+  const other = cellOf({ x: 1, y: 61, z: 0 });
+  e.select(target, other);
+  e.fill.execute({ playerId, style: "fill" });
+  e.drain();
+  const floor = cellOf({ ...target, y: 60 });
+  e.select(floor, floor);
+  removeAbove(e);
+  e.drain();
+  expect(e.world.stateAt(overworld, target)).toEqual(AIR);
+  const chest = blockStateOf("minecraft:chest");
+  e.world.put(target, chest);
+  e.undo.execute({ playerId });
+  e.drain();
+  expect(e.world.stateAt(overworld, target)).toEqual(chest);
+  expect(e.world.stateAt(overworld, other)).toEqual(AIR);
+  expect(e.feedback.messages.at(-1)).toMatchObject({
+    message: "undoDonePartial",
+    count: 1,
+    skippedCount: 1,
+  });
+});
+
+function terrainWithProtections() {
   const e = setup();
   const chest = cellOf({ x: 0, y: 61, z: 0 });
   const laid = cellOf({ x: 1, y: 61, z: 0 });
-  const open = cellOf({ x: 2, y: 61, z: 0 });
+  const claimed = cellOf({ x: 2, y: 61, z: 0 });
+  const open = cellOf({ x: 3, y: 61, z: 0 });
   const chestState = blockStateOf("minecraft:chest");
   e.world.put(chest, chestState);
-  e.world.put(laid, stone);
+  e.world.put(laid, dirt);
+  e.world.put(claimed, dirt);
+  e.world.laidCells.add(cellKey(laid));
+  e.world.protectedCells.add(cellKey(claimed));
+  e.select(cellOf({ ...chest, y: 60 }), open);
+  return { e, chest, chestState, laid, claimed, open };
+}
+
+it("Remove above clears and counts the chest but keeps claimed and laid cells", () => {
+  const { e, chest, laid, claimed, open } = terrainWithProtections();
   e.world.put(open, stone);
-  e.world.protectedCells.add(cellKey(laid));
-  e.select(cellOf({ x: 0, y: 60, z: 0 }), cellOf({ x: 2, y: 60, z: 0 }));
   removeAbove(e);
   e.drain();
-  expect(e.world.stateAt(overworld, chest)).toEqual(chestState);
-  expect(e.world.stateAt(overworld, laid)).toEqual(stone);
+  expect(e.world.stateAt(overworld, chest)).toEqual(AIR);
+  expect(e.world.stateAt(overworld, laid)).toEqual(dirt);
+  expect(e.world.stateAt(overworld, claimed)).toEqual(dirt);
   expect(e.world.stateAt(overworld, open)).toEqual(AIR);
+  expect(e.feedback.messages.at(-1)).toMatchObject({
+    message: "editDoneCount",
+    count: 2,
+  });
+});
+
+it("Fill below keeps the chest and the claimed and laid cells", () => {
+  const { e, chest, chestState, laid, claimed, open } =
+    terrainWithProtections();
+  fillBelow(e);
+  e.drain();
+  expect(e.world.stateAt(overworld, chest)).toEqual(chestState);
+  expect(e.world.stateAt(overworld, laid)).toEqual(dirt);
+  expect(e.world.stateAt(overworld, claimed)).toEqual(dirt);
+  expect(e.world.stateAt(overworld, open)).toEqual(stone);
 });
 
 it("uses the same terrain span for the refusal count, confirmation form and edited cells", async () => {

@@ -69,7 +69,7 @@ import {
   TEST_TAP_TARGET_EVENT,
 } from "../../infrastructure/build/testHooks/identifiers";
 import { LAID_BLOCK_TAG } from "../../infrastructure/shared/identifiers";
-import { type Arena, wait, waitUntil } from "../arena";
+import { type Arena, insideArena, wait, waitUntil } from "../arena";
 import {
   SETUP_LIMIT_TICKS,
   SETUP_POLL_TICKS,
@@ -2966,6 +2966,19 @@ export function buildRemoveAbove(a: Arena): Promise<Outcome> {
     const raised = f.block(f.cell(2, 2, 2));
     raised.setType("minecraft:stone");
     ceiling.setType("minecraft:stone");
+    const table = f.block(f.cell(0, -2, 1));
+    table.setType("minecraft:crafting_table");
+    const sign = f.block(f.cell(0, -1, 1));
+    sign.setType("minecraft:standing_sign");
+    const bed = f.block(f.cell(2, -2, 0));
+    bed.setType("yasu_ride:camper_bed");
+    // Columns clear in increasing x order, so the torch clears before
+    // the stone it hangs on to the east.
+    const torch = f.block(f.cell(1, 2, 2));
+    const { x, y, z } = torch.location;
+    a.dim.runCommand(
+      `setblock ${x} ${y} ${z} torch ["torch_facing_direction"="east"]`,
+    );
     const chest = f.block(f.cell(1, 1, 1));
     chest.setType("minecraft:chest");
     const inventory = chest.getComponent("minecraft:inventory")?.container;
@@ -2977,7 +2990,20 @@ export function buildRemoveAbove(a: Arena): Promise<Outcome> {
         chosen.offered === true && chosen.flow.kind === "terrainConfirm",
         "Remove above did not ask for confirmation",
       );
-      check(f.count([f.cell(2, 2, 2)]) === 1, "Wrote before confirmation");
+      const cleared = [
+        [firstPoint, "minecraft:stone"],
+        [raised, "minecraft:stone"],
+        [ceiling, "minecraft:stone"],
+        [chest, "minecraft:chest"],
+        [table, "minecraft:crafting_table"],
+        [sign, "minecraft:standing_sign"],
+        [torch, "minecraft:torch"],
+      ] as const;
+      for (const [block, type] of cleared)
+        check(block.typeId === type, `Missing ${type} before confirmation`);
+      check(bed.typeId === "yasu_ride:camper_bed", "Missing laid bed");
+      check(bed.hasTag(LAID_BLOCK_TAG), "Camper bed lacks the laid tag");
+      check(inventory.getItem(0)?.amount === 7, "Missing chest contents");
       const done = await f.menu("terrain", "confirm");
       check(
         done.message === "editDoneCount",
@@ -2988,19 +3014,23 @@ export function buildRemoveAbove(a: Arena): Promise<Outcome> {
         { min: f.cell(0, -3, 0), max: f.cell(2, 0, 2) },
         "Remove above",
       );
-      check(done.count === 3, `Changed-cell count wrong: ${done.count}`);
-      check(f.count(floor) === floor.length, "Remove above changed the floor");
       check(
-        firstPoint.typeId === "minecraft:air" &&
-          raised.typeId === "minecraft:air" &&
-          ceiling.typeId === "minecraft:air",
-        "Remove above left a block over the floor",
+        done.count === cleared.length,
+        `Changed-cell count wrong: ${done.count}`,
       );
+      check(f.count(floor) === floor.length, "Remove above changed the floor");
+      for (const [block, type] of cleared)
+        check(block.typeId === "minecraft:air", `Remove above left ${type}`);
       check(
-        chest.typeId === "minecraft:chest" &&
-          chest.getComponent("minecraft:inventory")?.container?.getItem(0)
-            ?.amount === 7,
-        "Remove above changed the chest",
+        bed.typeId === "yasu_ride:camper_bed",
+        "Remove above cleared the laid bed",
+      );
+      await wait(3);
+      check(
+        !a.dim
+          .getEntities({ type: "minecraft:item" })
+          .some((item) => insideArena(a.local(item.location), 0)),
+        "Remove above left dropped items in the arena",
       );
       check(
         below.typeId === "minecraft:stone" &&
