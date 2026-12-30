@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BuildMessage } from "../../../src/application/build/ports/feedback";
-import { blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
@@ -262,6 +262,18 @@ it("reports air only when the engine can read an air block", () => {
   expect(blocks.isAir(dimension, at)).toBe(false);
 });
 
+it("erases a block by writing air", () => {
+  const blocks = new BedrockBlockWorld({ isProtected: () => false });
+  const setPermutation = vi.fn();
+  engine.getBlock.mockReturnValue({ setPermutation });
+  const air = BlockPermutation.resolve(AIR.typeId, AIR.states);
+  BlockPermutation.resolve.mockClear();
+  BlockPermutation.resolve.mockReturnValueOnce(air);
+  expect(blocks.erase(dimension, cellOf({ x: 1, y: 2, z: 3 }))).toBe(true);
+  expect(BlockPermutation.resolve).toHaveBeenCalledWith(AIR.typeId, AIR.states);
+  expect(setPermutation).toHaveBeenCalledWith(air);
+});
+
 it("fails closed for unreadable blocks and rejected permutations", () => {
   const blocks = new BedrockBlockWorld({ isProtected: () => false });
   const at = cellOf({ x: 0, y: 0, z: 0 });
@@ -277,6 +289,7 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
     expect(
       blocks.setState(dimension, at, blockStateOf("minecraft:stone")),
     ).toBe(false);
+    expect(blocks.erase(dimension, at)).toBe(false);
     expect(blocks.mayEdit(dimension, at)).toBe(false);
   }
   const setPermutation = vi.fn();
@@ -293,6 +306,7 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
   expect(blocks.setState(dimension, at, blockStateOf("minecraft:stone"))).toBe(
     false,
   );
+  expect(blocks.erase(dimension, at)).toBe(false);
 });
 
 it("supplies the English action bar arguments for every build message", async () => {
