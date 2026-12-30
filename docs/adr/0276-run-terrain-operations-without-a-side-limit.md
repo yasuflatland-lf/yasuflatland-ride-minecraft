@@ -56,12 +56,15 @@ Drop positions are random on every run. The table shows one run, with one drop p
 | Erase upper half of oak door, lower half loses support | -              |                      1 |        1 |  0.3769 |            - | Block item (wooden door)      |
 | Erase bed foot, head loses support                     | -              |                      0 |        - |       - |            - | -                             |
 | Erase bed head, foot loses support                     | -              |                      0 |        - |       - |            - | -                             |
+| Painting on a wall                                     | -              |                      - |        - |       - |            - | Not measured                  |
+| Filled item frame                                      | -              |                      - |        - |       - |            - | Not measured                  |
 
 - The crafter, chiseled bookshelf and oak shelf have no inventory component in this version. The scenario filled them with `replaceitem` and could not read their contents back. Each `setPermutation` drop confirmed the item was there.
 - Neither the inventory component nor `replaceitem` could fill the decorated pot, so both writes were measured with the pot empty.
 - The populated shulker box dropped nothing with `setPermutation`.
 - Erasing the first half of the double chest with `fill` left the second half empty. The scenario refilled it before erasing it. With `setPermutation` the second half kept its emerald.
 - Every dependent block, including both bed halves, was air after the erase.
+- `build_erase_drops` cannot set up a painting on a wall or a filled item frame. Both require a player and none was connected on 2026-12-30. Record the drops in [BT83](../manual-test.md#building-tools-adr-0198). Erase Rule A was not checked against either case.
 
 Across all five runs, the largest observed `d` was 0.9923 for the white carpet in the run shown above.
 
