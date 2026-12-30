@@ -17,6 +17,64 @@ Can `dimension.getTopmostBlock` distinguish a loaded all-air column from an unlo
 - Remove only the side limit and report skipped cells. The far side stays unprocessed every time it lies beyond the loaded chunks.
 - Force chunks to load with `tickingarea`. A crash can leave ticking areas in the world, the limit is 10 areas, and this approach is unmeasured on a Realm and on iPad.
 
+### Measurement: drops when a block is erased
+
+On 2026-12-30 the in-game scenario `build_erase_drops` (#3392) ran five times on Bedrock Dedicated Server 1.26.71.1 in a flat world with no player connected. The test pack declares `@minecraft/server` 2.0.0 and the Behavior Pack declares 2.2.0.
+
+The scenario erased each cell with `BedrockBlockWorld.setState(..., AIR)`, which calls `Block.setPermutation`. For each populated case it placed and filled the block again and erased it with a one-cell `fill ... air`. It recorded entity spawns near the cell for 5 ticks after each write. For `setPermutation`, `dt` is the number of ticks since the write and `d` is the distance in blocks outside the written cell's box along the axis with the greatest overhang. A dash in the `fill` column means the scenario skipped the repeat.
+
+Drop positions are random on every run. The table shows one run, with one drop per case that produced an item. A small `d` in a row does not mean that case has spare margin below the 1-block limit.
+
+| Case                                                   | Filled via     | `setPermutation` count | Max `dt` | Max `d` | `fill` count | What dropped                  |
+| ------------------------------------------------------ | -------------- | ---------------------: | -------: | ------: | -----------: | ----------------------------- |
+| Chest                                                  | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Double chest, first half                               | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Double chest, second half                              | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (emerald)       |
+| Barrel                                                 | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Undyed shulker box                                     | Component      |                      0 |        - |       - |            0 | -                             |
+| Furnace                                                | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Hopper                                                 | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Dispenser                                              | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Crafter                                                | `replaceitem`  |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Brewing stand                                          | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (nether wart)   |
+| Chiseled bookshelf                                     | `replaceitem`  |                      1 |        0 |  0.0000 |            0 | Contents only (book)          |
+| Decorated pot                                          | Could not fill |                      0 |        - |       - |            0 | -                             |
+| Copper chest                                           | Component      |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Oak shelf                                              | `replaceitem`  |                      1 |        0 |  0.0000 |            0 | Contents only (diamond)       |
+| Jukebox                                                | Component      |                      1 |        0 |  0.6273 |            0 | Contents only (music disc 13) |
+| Lectern                                                | Empty          |                      0 |        - |       - |            - | -                             |
+| Campfire                                               | Empty          |                      0 |        - |       - |            - | -                             |
+| Flower pot                                             | Empty          |                      0 |        - |       - |            - | -                             |
+| Item frame                                             | Empty          |                      0 |        - |       - |            - | -                             |
+| Standing sign                                          | Empty          |                      0 |        - |       - |            - | -                             |
+| Bee nest                                               | Empty          |                      0 |        - |       - |            - | -                             |
+| Mob spawner                                            | Empty          |                      0 |        - |       - |            - | -                             |
+| Crafting table                                         | Empty          |                      0 |        - |       - |            - | -                             |
+| Erase stone behind wall torch                          | -              |                      1 |        1 |  0.4357 |            - | Block item (torch)            |
+| Erase stone under white carpet                         | -              |                      1 |        1 |  0.9923 |            - | Block item (white carpet)     |
+| Erase stone behind wall sign                           | -              |                      1 |        1 |  0.3884 |            - | Block item (oak sign)         |
+| Erase upper half of oak door, lower half loses support | -              |                      1 |        1 |  0.3769 |            - | Block item (wooden door)      |
+| Erase bed foot, head loses support                     | -              |                      0 |        - |       - |            - | -                             |
+| Erase bed head, foot loses support                     | -              |                      0 |        - |       - |            - | -                             |
+
+- The crafter, chiseled bookshelf and oak shelf have no inventory component in this version. The scenario filled them with `replaceitem` and could not read their contents back. Each `setPermutation` drop confirmed the item was there.
+- Neither the inventory component nor `replaceitem` could fill the decorated pot, so both writes were measured with the pot empty.
+- The populated shulker box dropped nothing with `setPermutation`.
+- Erasing the first half of the double chest with `fill` left the second half empty. The scenario refilled it before erasing it. With `setPermutation` the second half kept its emerald.
+- Every dependent block, including both bed halves, was air after the erase.
+
+Across all five runs, the largest observed `d` was 0.9923 for the white carpet in the run shown above.
+
+- For white carpet, `d` ranged from 0.4593 to 0.9923.
+- For the wall sign, `d` ranged from 0.3853 to 0.8525.
+- For the jukebox, `d` ranged from 0.1540 to 0.7342.
+- For the wall torch, `d` ranged from 0.3172 to 0.6523 over four runs. The fixture failed in the first run.
+- For the lower half of the oak door, `d` ranged from 0.1773 to 0.3769.
+
+All other item drops had `d` = 0.0000 in every run in which they were measured.
+
+**Erase Rule A** applies. Across all five runs, every observed drop from `setPermutation` appeared on the tick of the write or the next tick (`dt` = 0 or 1) and at most 1 block outside the written cell on any axis (`d` at most 1). For [4/6] (#3395), Remove above only needs to sweep items dropped by the erase within those time and distance limits. This rule is independent of Rule A and Rule B in the `getTopmostBlock` measurement below.
+
 ## Decision
 
 1. Accept any x and z side lengths for both operations. Neither has a block count limit. Write only within the selected x and z extents. Fill below alone reserves one visited bit per cell from the dimension floor through the higher tap, inclusive. Refuse the selection as too large if width × depth × layers exceeds 134,217,728 visited marks (16 MiB of bits).

@@ -2494,6 +2494,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_erase_drops",
+    file: "buildEraseDrops",
+    ticks: 274, // Measured on the dev BDS.
+    features: ["build"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "build_remove_above",
     file: "buildFlow",
     ticks: 120,
