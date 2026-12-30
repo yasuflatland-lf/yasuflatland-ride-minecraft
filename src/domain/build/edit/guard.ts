@@ -1,4 +1,4 @@
-// Blocks cell-based build edits preserve (ADR 0137, 0178).
+// Cell edits preserve these blocks except for Remove above's erase changes (ADR 0137, 0178, 0233).
 import { PLACE_KEPT_BLOCKS } from "../../shared/keptBlocks";
 import { WOOD_TYPES } from "../../shared/woodTypes";
 import type { BlockState } from "../blockState";
@@ -19,7 +19,7 @@ const SIGNS: readonly string[] = [
   ...WOOD_TYPES.map((wood) => `minecraft:${wood}_hanging_sign`),
 ];
 
-/** Data-holding blocks cell-based build edits preserve, on top of PLACE_KEPT_BLOCKS (ADR 0137, 0178, 0181). */
+/** Data holders kept by cell edits except for Remove above's erase changes (ADR 0137, 0178, 0181, 0233). */
 export const BUILD_KEPT_BLOCKS: readonly string[] = [
   ...SIGNS,
   "minecraft:mob_spawner",
