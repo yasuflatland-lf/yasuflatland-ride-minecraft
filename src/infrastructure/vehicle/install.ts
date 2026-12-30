@@ -24,6 +24,7 @@ import { SwitchHeadlights } from "../../application/vehicle/switchHeadlights";
 import { fleetLimitOf } from "../../domain/vehicle/kinds/index";
 import { NavGuideThrottle } from "../../domain/vehicle/navigation/navGuide";
 import { consoleLogger as log } from "../shared/consoleLogger";
+import { registerDropSweep } from "../shared/engine/dropSweep";
 import { id } from "../shared/identifiers";
 import { registerLaidBlockGuard } from "../shared/laid/laidBlockGuard";
 import type { LightClaims } from "../shared/laid/lightClaims";
@@ -45,7 +46,6 @@ import {
   LIGHT_CODEC,
 } from "./bedrock/dockBlocks";
 import { EntityIndex } from "./bedrock/entityIndex";
-import { registerCutDrops } from "./bedrock/handlers/cutDrops";
 import { registerDockGuard } from "./bedrock/handlers/dockGuard";
 import { isFleetEntityType } from "./bedrock/identifiers";
 import { registerSubscriptions } from "./bedrock/subscriptions";
@@ -163,7 +163,7 @@ export function installVehicles(deps: {
     camper.registerHandlers,
     deps.laterSwitchTargets,
   );
-  registerCutDrops((entity) => bedrock.sweepCutDrop(entity));
+  registerDropSweep((entity) => bedrock.sweepCutDrop(entity));
   if (__TEST_HOOKS__ && testDrive) {
     installVehicleTestHooks({
       repo,

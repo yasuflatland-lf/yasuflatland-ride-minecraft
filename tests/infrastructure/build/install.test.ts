@@ -91,6 +91,7 @@ beforeEach(() => {
 vi.mock("@minecraft/server", async () =>
   (await import("../../support/fakeBedrock")).fakeBedrockModule({
     GameMode: {},
+    EntityInitializationCause: { Loaded: "Loaded" },
   }),
 );
 vi.mock("@minecraft/server-ui", () => ({
@@ -458,4 +459,33 @@ it("declares every build tool that handles item use during installation", async 
     uncopyableBlockTypes: [],
   });
   for (const id of tools) expect(opensOwnForm(id)).toBe(true);
+});
+
+it("sweeps spawned items after erasing but ignores loaded items", () => {
+  const { blocks } = install({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  const id = asDimensionId("minecraft:overworld");
+  const location = cellOf({ x: 1, y: 2, z: 3 });
+  game.getDimension.mockReturnValue({
+    getBlock: () => ({ setPermutation: vi.fn() }),
+  });
+  expect(blocks.erase(id, location)).toBe(true);
+  const spawn = defined(
+    vi.mocked(world.afterEvents.entitySpawn.subscribe).mock.calls[0]?.[0],
+    "spawn subscription",
+  );
+  const entity = {
+    typeId: "minecraft:item",
+    isValid: true,
+    dimension: { id },
+    location,
+    remove: vi.fn(),
+  };
+  spawn({ entity, cause: "Loaded" } as never);
+  expect(entity.remove).not.toHaveBeenCalled();
+  spawn({ entity, cause: "Spawned" } as never);
+  expect(entity.remove).toHaveBeenCalledOnce();
 });

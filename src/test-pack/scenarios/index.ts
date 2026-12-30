@@ -35,6 +35,7 @@ import {
   suvBoostSurface,
 } from "./boosterSurface";
 import { buildStructureAnnouncement } from "./buildAnnouncement";
+import { buildEraseDrops } from "./buildEraseDrops";
 import {
   buildAimedPaste,
   buildCopyEntersPasteAim,
@@ -580,6 +581,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_fill_below_material_refused: buildFillBelowMaterialRefused,
   build_fill_below_no_undo: buildFillBelowNoUndo,
   build_fill_below_unstuck: buildFillBelowUnstuck,
+  build_erase_drops: buildEraseDrops,
   build_remove_above: buildRemoveAbove,
   build_terrain_stop: buildTerrainStop,
   build_remove_above_wide: buildRemoveAboveWide,
