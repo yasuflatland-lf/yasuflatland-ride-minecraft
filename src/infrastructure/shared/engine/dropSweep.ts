@@ -7,18 +7,26 @@ import {
   type ClearedBox,
   dropsFrom,
   isExpired,
+  joined,
 } from "../../../domain/shared/clearedBox";
 import type { Vec3 } from "../../../domain/shared/vec";
 
 export class DropSweep {
   private fills: ClearedBox[] = [];
+  private lastPrunedTick?: number;
+
   constructor(private readonly now: () => number) {}
 
   /** Remember a changed box (max exclusive) so we can sweep items the change knocks off. */
   record(dimensionId: string, min: Vec3, max: Vec3): void {
     const tick = this.now();
     this.prune(tick);
-    this.fills.push({ dimensionId, min, max, tick });
+    const next = { dimensionId, min, max, tick };
+    const index = this.fills.length - 1;
+    const last = this.fills[index];
+    const merged = last && joined(last, next);
+    if (merged) this.fills[index] = merged;
+    else this.fills.push(next);
   }
 
   /**
@@ -45,6 +53,8 @@ export class DropSweep {
   }
 
   private prune(now: number): void {
+    if (now === this.lastPrunedTick) return;
+    this.lastPrunedTick = now;
     this.fills = this.fills.filter((box) => !isExpired(box, now));
   }
 }

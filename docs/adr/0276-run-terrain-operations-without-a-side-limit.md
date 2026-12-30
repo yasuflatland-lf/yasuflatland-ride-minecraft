@@ -19,7 +19,7 @@ Can `dimension.getTopmostBlock` distinguish a loaded all-air column from an unlo
 
 ### Measurement: drops when a block is erased
 
-On 2026-12-30 the in-game scenario `build_erase_drops` (#3392) ran five times on Bedrock Dedicated Server 1.26.71.1 in a flat world with no player connected. The test pack declares `@minecraft/server` 2.0.0 and the Behavior Pack declares 2.2.0.
+On 2026-12-30 the #3392 version of the in-game scenario `build_erase_drops` ran five times on Bedrock Dedicated Server 1.26.71.1 in a flat world with no player connected. The test pack declares `@minecraft/server` 2.0.0 and the Behavior Pack declares 2.2.0.
 
 The scenario erased each cell with `BedrockBlockWorld.setState(..., AIR)`, which calls `Block.setPermutation`. For each populated case it placed and filled the block again and erased it with a one-cell `fill ... air`. It recorded entity spawns near the cell for 5 ticks after each write. For `setPermutation`, `dt` is the number of ticks since the write and `d` is the distance in blocks outside the written cell's box along the axis with the greatest overhang. A dash in the `fill` column means the scenario skipped the repeat.
 
@@ -84,6 +84,7 @@ All other item drops had `d` = 0.0000 in every run in which they were measured.
 5. End a job automatically after 5 minutes (6,000 ticks) of waiting with no block change. Restart the timer on any block change. The owner chose this limit so a forgotten job cannot erase later construction. Keep the idle limit and other tuning values in `BUILD_SPEC`.
 6. Let the owner stop any running terrain job from the wand menus, including while it waits. End the job when the owner leaves the server or changes dimension. Keep it running when the owner dies, switches items or leaves build mode. Stopping or ending a job leaves its changes in place. Never report unfinished work as complete. Jobs do not resume after a server restart or `/reload`.
 7. Show progress on the action bar only while the owner is in build mode. Announce waiting, completion after waiting and automatic ends in chat. On an idle end, give the processed count and say that work remains.
+8. Remove items that Remove above causes to drop. After each successful erase, use the window of [0137](0137-clear-block-columns-with-the-blade.md) to sweep newly spawned items in the same dimension within one block of the cell on each axis on the erase tick or the next tick.
 
 ### Measurement and adapter rule
 

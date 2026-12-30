@@ -58,6 +58,7 @@ import { cellOf } from "../../domain/shared/cells";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
+import { registerDropSweep } from "../shared/engine/dropSweep";
 import { declareFormItem } from "../shared/forms/formItem";
 import { registerSwitchRouter } from "../shared/switches/switchRouter";
 import { type AimOverride, BedrockAimReader } from "./bedrock/bedrockAimReader";
@@ -122,6 +123,7 @@ export function installBuild(deps: {
   };
   const repo = new InMemorySessionRepository(ports.structures, consoleLogger);
   const { blocks } = ports;
+  registerDropSweep((entity) => blocks.sweepDrop(entity));
   const aimOverrides = new Map<PlayerId, AimOverride>();
   const aim = new BedrockAimReader(aimOverrides);
   const onPlayerLeave = new Set<(id: PlayerId) => void>();
