@@ -35,3 +35,26 @@ export function dropsFrom(
     at.z <= max.z + DROP_MARGIN
   );
 }
+
+export function joined(
+  last: ClearedBox,
+  next: ClearedBox,
+): ClearedBox | undefined {
+  if (
+    last.dimensionId !== next.dimensionId ||
+    last.tick !== next.tick ||
+    last.min.x !== next.min.x ||
+    last.max.x !== next.max.x ||
+    last.min.z !== next.min.z ||
+    last.max.z !== next.max.z ||
+    last.max.y < next.min.y ||
+    next.max.y < last.min.y
+  )
+    return undefined;
+  return {
+    dimensionId: last.dimensionId,
+    tick: last.tick,
+    min: last.min.y <= next.min.y ? last.min : next.min,
+    max: last.max.y >= next.max.y ? last.max : next.max,
+  };
+}

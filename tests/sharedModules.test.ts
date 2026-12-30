@@ -35,9 +35,5 @@ it("every shared module is imported by two features or by shared", () => {
     .filter(([, features]) => features.size === 1 && !features.has("shared"))
     .map(([file]) => file)
     .sort();
-  const sharedAheadOfSecondFeature = [
-    // Delete this entry when #3395 adds the build feature as a second user.
-    join("src", "infrastructure", "shared", "engine", "dropSweep.ts"),
-  ];
-  expect(singleFeature).toEqual(sharedAheadOfSecondFeature);
+  expect(singleFeature).toEqual([]);
 });

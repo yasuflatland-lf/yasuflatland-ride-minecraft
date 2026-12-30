@@ -1,14 +1,11 @@
 import {
   type Block,
-  type Entity,
   EntityInitializationCause,
   type EntitySpawnAfterEvent,
   ItemStack,
-  system,
   type Vector3,
   world,
 } from "@minecraft/server";
-import { AIR } from "../../domain/build/blockState";
 import { cellOf } from "../../domain/shared/cells";
 import { asDimensionId } from "../../domain/shared/ids";
 import { BedrockBlockWorld } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
@@ -26,12 +23,12 @@ const populated = [
   "crafter",
   "brewing_stand",
   "chiseled_bookshelf",
-  "decorated_pot",
   "copper_chest",
   "oak_shelf",
   "jukebox",
 ];
 const empty = [
+  "decorated_pot", // Neither inventory nor replaceitem can fill it (ADR 0276).
   "lectern",
   "campfire",
   "flower_pot",
@@ -60,25 +57,7 @@ function stack(item: ItemStack): string {
   return `${item.typeId}*${item.amount}`;
 }
 
-function fillByCommand(
-  block: Block,
-  item: string,
-  componentError: string,
-): string {
-  let failure = "successCount_0";
-  try {
-    const result = block.dimension.runCommand(
-      `replaceitem block ${xyz(block.location)} slot.container 0 ${item} 1`,
-    );
-    if (result.successCount > 0)
-      return `filled=1 via=command item=${item} contents=unverified`;
-  } catch (error) {
-    failure = reason(error);
-  }
-  return `filled=0 via=none contents=- reason=${componentError} commandError=${failure}`;
-}
-
-function contents(block: Block, secondHalf = false): string {
+function populate(block: Block, secondHalf: boolean): string {
   const item =
     block.typeId === "minecraft:chiseled_bookshelf"
       ? "minecraft:book"
@@ -87,37 +66,46 @@ function contents(block: Block, secondHalf = false): string {
         : block.typeId === "minecraft:jukebox"
           ? "minecraft:music_disc_13"
           : "minecraft:diamond";
-  let size = 1;
-  const read: string[] = [];
-  let retained = "";
-  try {
-    const player = block.getComponent("minecraft:record_player");
-    if (player) {
-      player.setRecord(item, false);
-      const record = player.getRecord();
-      if (record) read.push(stack(record));
-    } else {
-      const inventory = block.getComponent("minecraft:inventory")?.container;
-      if (!inventory) return fillByCommand(block, item, "no_inventory");
-      size = inventory.size;
-      const keepContents = secondHalf && inventory.emptySlotsCount < size;
-      if (secondHalf) retained = `retained=${Number(keepContents)} `;
-      if (!keepContents) {
-        inventory.setItem(0, new ItemStack(item));
-        if (size === 54)
-          inventory.setItem(27, new ItemStack("minecraft:emerald"));
-      }
-      for (let i = 0; i < size; i++) {
-        const item = inventory.getItem(i);
-        if (item) read.push(`${i}:${stack(item)}`);
-      }
-    }
-  } catch (error) {
-    return retained + fillByCommand(block, item, reason(error));
+  const player = block.getComponent("minecraft:record_player");
+  if (player) {
+    player.setRecord(item, false);
+    const record = player.getRecord();
+    if (record?.typeId !== item) throw new Error("missing_record");
+    return stack(record);
   }
-  if (!read.length)
-    return retained + fillByCommand(block, item, "empty_readback");
-  return `${retained}filled=1 via=component size=${size} contents=${read.join(",")}`;
+  const inventory = block.getComponent("minecraft:inventory")?.container;
+  if (!inventory) {
+    // These three expose no inventory for readback on BDS 1.26.71.1 (ADR 0276).
+    if (
+      ![
+        "minecraft:crafter",
+        "minecraft:chiseled_bookshelf",
+        "minecraft:oak_shelf",
+      ].includes(block.typeId)
+    )
+      throw new Error("no_inventory");
+    const result = block.dimension.runCommand(
+      `replaceitem block ${xyz(block.location)} slot.container 0 ${item} 1`,
+    );
+    if (result.successCount < 1) throw new Error("replaceitem_failed");
+    return `command(${item})`;
+  }
+  if (!secondHalf) {
+    inventory.setItem(0, new ItemStack(item));
+    if (inventory.size === 54)
+      inventory.setItem(27, new ItemStack("minecraft:emerald"));
+  }
+  const read: string[] = [];
+  for (let i = 0; i < inventory.size; i++) {
+    const content = inventory.getItem(i);
+    if (content) read.push(stack(content));
+  }
+  if (
+    !read.includes(`${secondHalf ? "minecraft:emerald" : item}*1`) ||
+    (inventory.size === 54 && !read.includes("minecraft:emerald*1"))
+  )
+    throw new Error(`wrong_contents_${read.join(",")}`);
+  return read.join(",");
 }
 
 function requireBlock(a: Arena, at: Vector3, type: string): Block {
@@ -181,23 +169,6 @@ function place(a: Arena, name: string, base: Vector3) {
   }
 }
 
-function distance(cell: Vector3, p: Vector3): number {
-  return Math.max(
-    0,
-    cell.x - p.x,
-    p.x - cell.x - 1,
-    cell.y - p.y,
-    p.y - cell.y - 1,
-    cell.z - p.z,
-    p.z - cell.z - 1,
-  );
-}
-
-function describe(entity: Entity): string {
-  const item = entity.getComponent("minecraft:item")?.itemStack;
-  return item ? `${entity.typeId}/${stack(item)}` : entity.typeId;
-}
-
 export async function buildEraseDrops(a: Arena): Promise<Outcome> {
   const { dim } = a;
   const blocks = new BedrockBlockWorld({ isProtected: () => false });
@@ -206,112 +177,92 @@ export async function buildEraseDrops(a: Arena): Promise<Outcome> {
   const keep = new Set(
     dim.getEntities({ type: "minecraft:item" }).map((e) => e.id),
   );
-  const sites: { base: Vector3; line: number }[] = [];
+  const sites: Vector3[] = [];
   let failures = 0;
-  let drops = 0;
   let leftovers = 0;
-  let record: ((entity: Entity) => void) | undefined;
   const listener = ({ entity, cause }: EntitySpawnAfterEvent) => {
-    if (!entity.isValid || entity.dimension.id !== dim.id) return;
-    if (cause === EntityInitializationCause.Loaded) keep.add(entity.id);
-    else if (!keep.has(entity.id)) record?.(entity);
+    if (cause === EntityInitializationCause.Loaded) {
+      if (entity.isValid && entity.typeId === "minecraft:item")
+        keep.add(entity.id);
+      return;
+    }
+    blocks.sweepDrop(entity);
   };
-  function sweep(base: Vector3, line: number) {
-    const missed: string[] = [];
-    for (const entity of dim.getEntities({
+  function items(base: Vector3) {
+    return dim.getEntities({
       type: "minecraft:item",
       location: base,
-      maxDistance: Math.sqrt(3) * (radius + 2),
-    })) {
-      const p = entity.location;
-      if (
-        keep.has(entity.id) ||
-        (distance(base, p) > radius &&
-          distance({ ...base, x: base.x + 1 }, p) > radius &&
-          distance({ ...base, y: base.y + 1 }, p) > radius)
-      )
-        continue;
-      missed.push(describe(entity));
-      entity.remove();
-    }
-    if (missed.length) {
-      leftovers += missed.length;
-      lines[line] += ` unrecorded=${missed.join(",")}`;
-    }
+      maxDistance: radius,
+    });
   }
 
-  type Method = "setPermutation" | "fill";
-  async function measure(cell: Vector3, method: Method) {
-    const spawns: string[] = [];
-    let maxDt = 0;
-    let maxD = 0;
-    const start = system.currentTick;
-    record = (entity) => {
-      const dt = system.currentTick - start;
-      const d = distance(cell, entity.location);
-      if (dt > windowTicks || d > radius) return;
-      maxDt = Math.max(dt, maxDt);
-      maxD = Math.max(d, maxD);
-      spawns.push(`${describe(entity)}@dt${dt}/d${d.toFixed(4)}`);
-      if (entity.typeId === "minecraft:item") {
-        drops++;
-        entity.remove();
-      }
-    };
+  async function check(cell: Vector3, prepare: () => void) {
+    // The diagonal cell stays inside the margin but clear of supports, fire and the hopper.
+    const earlier = dim.spawnItem(new ItemStack("minecraft:amethyst_shard"), {
+      x: cell.x - 0.5,
+      y: a.gy + 0.2,
+      z: cell.z - 0.5,
+    });
     try {
-      if (method === "fill")
-        dim.runCommand(`fill ${xyz(cell)} ${xyz(cell)} air`);
-      else if (!blocks.setState(dimension, cellOf(cell), AIR))
-        throw new Error("setState_failed");
-      // Include events later in tick 5, even if the timeout fires before them.
-      await wait(windowTicks + 1);
+      earlier.clearVelocity();
+      await wait(windowTicks);
+      prepare();
+      if (!blocks.erase(dimension, cellOf(cell)))
+        throw new Error("erase_failed");
+      await wait(windowTicks);
+      const nearby = items(cell);
+      if (!earlier.isValid || !nearby.some((e) => e.id === earlier.id))
+        throw new Error("earlier_item_missing");
+      const missed = nearby.filter(
+        (e) => e.id !== earlier.id && !keep.has(e.id),
+      );
+      if (missed.length) throw new Error(`leftovers_${missed.length}`);
     } finally {
-      record = undefined;
+      if (earlier.isValid) earlier.remove();
     }
-    return `count=${spawns.length} maxDt=${maxDt} maxD=${maxD.toFixed(4)} items=${spawns.join(",") || "-"}`;
   }
 
-  async function run(name: string, method: Method) {
+  async function run(name: string) {
     const i = sites.length;
     const base = a.at(5 + (i % 7) * 18, a.gy, 2 + Math.floor(i / 7) * 17);
-    const site = { base, line: lines.length };
-    sites.push(site);
+    sites.push(base);
     const pair = name === "double_chest";
     let fixture: ReturnType<typeof place> | undefined;
     for (let half = 0; half < (pair ? 2 : 1); half++) {
-      let line = `case=${name}${pair ? `_${half + 1}` : ""} method=${method}`;
-      site.line = lines.length;
+      let line = `case=${name}${pair ? `_${half + 1}` : ""}`;
       try {
         if (!fixture) {
           if (half) throw new Error("pair_setup_failed");
           fixture = place(a, name, base);
-          if (fixture.other) await wait(1);
         }
         const { cell, type, other } = fixture;
-        const block = requireBlock(a, cell, type);
-        if (other) {
-          const neighbor = requireBlock(
-            a,
-            other,
-            type === "stone" ? name : type,
-          );
-          if (
-            pair &&
-            block.getComponent("minecraft:inventory")?.container?.size !== 54
-          )
-            throw new Error("not_paired");
-          if (type === "wooden_door" || type === "bed") {
-            const bit = type === "bed" ? "head_piece_bit" : "upper_block_bit";
-            const expected = name !== "bed_foot";
+        await check(cell, () => {
+          const block = requireBlock(a, cell, type);
+          if (other) {
+            const neighbor = requireBlock(
+              a,
+              other,
+              type === "stone" ? name : type,
+            );
             if (
-              block.permutation.getState(bit) !== expected ||
-              neighbor.permutation.getState(bit) !== !expected
+              pair &&
+              block.getComponent("minecraft:inventory")?.container?.size !== 54
             )
-              throw new Error("wrong_halves");
+              throw new Error("not_paired");
+            if (type === "wooden_door" || type === "bed") {
+              const bit = type === "bed" ? "head_piece_bit" : "upper_block_bit";
+              const expected = name !== "bed_foot";
+              if (
+                block.permutation.getState(bit) !== expected ||
+                neighbor.permutation.getState(bit) !== !expected
+              )
+                throw new Error("wrong_halves");
+            }
           }
-        }
-        if (populated.includes(name)) line += ` ${contents(block, half === 1)}`;
-        line += ` ${await measure(cell, method)}`;
+          if (populated.includes(name))
+            line += ` contents=${populate(block, half === 1)}`;
+        });
+        line += " newItems=0 earlier=1";
         if (other && !pair) {
           const dependentAir = dim.getBlock(other)?.isAir === true;
           line += ` dependentAir=${dependentAir}`;
@@ -324,7 +275,6 @@ export async function buildEraseDrops(a: Arena): Promise<Outcome> {
         line += ` error=${reason(error)}`;
       }
       lines.push(line);
-      sweep(base, site.line);
       if (fixture?.other && pair)
         fixture = { cell: fixture.other, type: "chest" };
     }
@@ -332,26 +282,26 @@ export async function buildEraseDrops(a: Arena): Promise<Outcome> {
 
   world.afterEvents.entitySpawn.subscribe(listener);
   try {
-    for (const name of [...populated, ...empty, ...dependent])
-      await run(name, "setPermutation");
-    for (const name of populated) await run(name, "fill");
+    for (const name of [...populated, ...empty, ...dependent]) await run(name);
   } finally {
-    try {
-      for (const { base, line } of sites) {
-        sweep(base, line);
-        dim.runCommand(
-          `fill ${xyz(base)} ${base.x + 1} ${base.y + 1} ${base.z + 1} air`,
-        );
+    world.afterEvents.entitySpawn.unsubscribe(listener);
+    for (const base of sites) {
+      dim.runCommand(
+        `fill ${xyz(base)} ${base.x + 1} ${base.y + 1} ${base.z + 1} air`,
+      );
+    }
+    await wait(2);
+    for (const base of sites) {
+      for (const entity of items(base)) {
+        if (keep.has(entity.id)) continue;
+        leftovers++;
+        entity.remove();
       }
-      await wait(2);
-      for (const { base, line } of sites) sweep(base, line);
-    } finally {
-      world.afterEvents.entitySpawn.unsubscribe(listener);
     }
   }
   return {
-    pass: failures === 0,
-    detail: `observed=${lines.length - failures}/${lines.length} drops=${drops} unrecorded=${leftovers}`,
+    pass: failures === 0 && leftovers === 0,
+    detail: `passed=${lines.length - failures}/${lines.length} leftovers=${leftovers}`,
     lines,
   };
 }

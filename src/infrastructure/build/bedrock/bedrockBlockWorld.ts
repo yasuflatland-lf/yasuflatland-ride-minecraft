@@ -1,4 +1,10 @@
-import { BlockPermutation, type Dimension, world } from "@minecraft/server";
+import {
+  BlockPermutation,
+  type Dimension,
+  type Entity,
+  system,
+  world,
+} from "@minecraft/server";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { AIR, type BlockState } from "../../../domain/build/blockState";
@@ -11,6 +17,7 @@ import type { HeightRange } from "../../../domain/build/heightRange";
 import type { ColumnTop } from "../../../domain/build/terrain/column";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
+import { DropSweep } from "../../shared/engine/dropSweep";
 import { LAID_BLOCK_TAG } from "../../shared/identifiers";
 import { stateOfPermutation } from "./blockStates";
 
@@ -20,6 +27,8 @@ export function blockHeightRange(dimension: Dimension): HeightRange {
 }
 
 export class BedrockBlockWorld implements BuildBlockWorld {
+  private readonly drops = new DropSweep(() => system.currentTick);
+
   constructor(private readonly deps: { isProtected: SpaceCheck }) {}
 
   heightRange(dimensionId: DimensionId): HeightRange {
@@ -59,7 +68,17 @@ export class BedrockBlockWorld implements BuildBlockWorld {
   }
 
   erase(dimensionId: DimensionId, cell: Cell): boolean {
-    return this.setState(dimensionId, cell, AIR);
+    if (!this.setState(dimensionId, cell, AIR)) return false;
+    this.drops.record(dimensionId, cell, {
+      x: cell.x + 1,
+      y: cell.y + 1,
+      z: cell.z + 1,
+    });
+    return true;
+  }
+
+  sweepDrop(entity: Entity): boolean {
+    return this.drops.sweep(entity);
   }
 
   setState(dimensionId: DimensionId, cell: Cell, state: BlockState): boolean {

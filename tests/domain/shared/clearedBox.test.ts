@@ -1,9 +1,10 @@
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { assert, expect, it } from "vitest";
 import {
   type ClearedBox,
   dropsFrom,
   isExpired,
+  joined,
 } from "../../../src/domain/shared/clearedBox";
 
 const box: ClearedBox = {
@@ -66,4 +67,56 @@ it("expires only after the last eligible tick", () => {
       }
     }),
   );
+});
+
+it("joins touching or overlapping heights without changing which drops match", async () => {
+  const height = fc.integer({ min: 1, max: 40 });
+  await fc.assert(
+    fc.property(
+      height,
+      height,
+      fc.nat(40),
+      offset,
+      offset,
+      offset,
+      fc.integer({ min: -1, max: 2 }),
+      (h, k, start, x, y, z, delay) => {
+        const low = box.min.y + Math.min(start, h);
+        const a = { ...box, max: { ...box.max, y: box.min.y + h } };
+        const b = {
+          ...box,
+          min: { ...box.min, y: low },
+          max: { ...box.max, y: low + k },
+        };
+        for (const union of [joined(a, b), joined(b, a)]) {
+          assert.isDefined(union);
+          for (const edge of [a.min.y, a.max.y, b.min.y, b.max.y]) {
+            const spawn = {
+              dimensionId: box.dimensionId,
+              tick: box.tick + delay,
+              at: { x: x - 1, y: edge + y, z: z + 8 },
+            };
+            expect(dropsFrom(union, spawn)).toBe(
+              dropsFrom(a, spawn) || dropsFrom(b, spawn),
+            );
+          }
+        }
+      },
+    ),
+  );
+});
+
+it("keeps different ticks, dimensions, column extents and separated heights apart", () => {
+  for (const next of [
+    { ...box, tick: box.tick + 1 },
+    { ...box, dimensionId: "nether" },
+    { ...box, min: { ...box.min, x: -2 } },
+    { ...box, max: { ...box.max, x: 2 } },
+    { ...box, min: { ...box.min, z: 6 } },
+    { ...box, max: { ...box.max, z: 12 } },
+    { ...box, min: { ...box.min, y: 15 }, max: { ...box.max, y: 16 } },
+  ]) {
+    expect(joined(box, next)).toBeUndefined();
+    expect(joined(next, box)).toBeUndefined();
+  }
 });

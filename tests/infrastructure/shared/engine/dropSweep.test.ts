@@ -43,3 +43,13 @@ it.each([
     expect(remove).not.toHaveBeenCalled();
   },
 );
+
+it("a column of cells erased on one tick leaves one record", () => {
+  const drops = new DropSweep(() => 10);
+  for (let y = 319; y >= -64; y--) {
+    drops.record("overworld", { x: 2, y, z: 3 }, { x: 3, y: y + 1, z: 4 });
+  }
+  expect(drops).toMatchObject({
+    fills: [{ min: { y: -64 }, max: { y: 320 } }],
+  });
+});

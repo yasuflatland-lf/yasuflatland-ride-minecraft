@@ -791,3 +791,38 @@ it("reports an unreadable column when the ceiling is missing or the engine throw
   world.getDimension.mockImplementationOnce(fail);
   expect(read()).toEqual({ kind: "unreadable" });
 });
+
+it.each([
+  ["erase", 0, 0, dimension, true],
+  ["erase", 1, 0, dimension, true],
+  ["erase", 2, 0, dimension, false],
+  ["erase", 0, 2, dimension, false],
+  ["erase", 0, 0, "minecraft:nether", false],
+  ["setState", 0, 0, dimension, false],
+  ["failed erase", 0, 0, dimension, false],
+] as const)(
+  "checks drops after %s at tick +%i, distance %i in %s",
+  (action, delay, distance, id, removed) => {
+    const blocks = new BedrockBlockWorld({ isProtected: () => false });
+    const at = cellOf({ x: 1, y: 2, z: 3 });
+    fakeBedrock.tick = 10;
+    engine.getBlock.mockReturnValue({
+      setPermutation: () => {
+        if (action === "failed erase") throw new Error("rejected");
+      },
+    });
+    if (action === "setState")
+      expect(blocks.setState(dimension, at, AIR)).toBe(true);
+    else expect(blocks.erase(dimension, at)).toBe(action === "erase");
+    fakeBedrock.tick += delay;
+    const item = {
+      isValid: true,
+      typeId: "minecraft:item",
+      dimension: { id },
+      location: { x: 1.5 + distance, y: 2.5, z: 3.5 },
+      remove: vi.fn(),
+    };
+    expect(blocks.sweepDrop(item as never)).toBe(removed);
+    expect(item.remove).toHaveBeenCalledTimes(Number(removed));
+  },
+);

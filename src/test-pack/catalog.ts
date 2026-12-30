@@ -2496,7 +2496,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "build_erase_drops",
     file: "buildEraseDrops",
-    ticks: 274, // Measured on the dev BDS.
+    ticks: 292, // Measured on the dev BDS.
     features: ["build"],
     isolation: "lane",
     needsArena: true,
