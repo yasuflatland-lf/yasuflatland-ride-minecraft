@@ -297,9 +297,9 @@ export async function buildEraseDrops(a: Arena): Promise<Outcome> {
           );
           if (
             pair &&
-            block.getComponent("minecraft:inventory")?.container?.size === 27
+            block.getComponent("minecraft:inventory")?.container?.size !== 54
           )
-            line += ` peer_${contents(neighbor).replaceAll(" ", " peer_")}`;
+            throw new Error("not_paired");
           if (type === "wooden_door" || type === "bed") {
             const bit = type === "bed" ? "head_piece_bit" : "upper_block_bit";
             const expected = name !== "bed_foot";
@@ -312,8 +312,11 @@ export async function buildEraseDrops(a: Arena): Promise<Outcome> {
         }
         if (populated.includes(name)) line += ` ${contents(block, half === 1)}`;
         line += ` ${await measure(cell, method)}`;
-        if (other && !pair)
-          line += ` dependentAir=${dim.getBlock(other)?.isAir}`;
+        if (other && !pair) {
+          const dependentAir = dim.getBlock(other)?.isAir === true;
+          line += ` dependentAir=${dependentAir}`;
+          if (!dependentAir) throw new Error("dependent_not_air");
+        }
         requireBlock(a, cell, "air");
         line += " air=1";
       } catch (error) {
