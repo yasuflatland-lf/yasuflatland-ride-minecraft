@@ -304,7 +304,7 @@ export class EditJobs {
     tick: number,
   ): void {
     const { dimensionId, kind, tally } = job;
-    const { cell, after } = change;
+    const { cell } = change;
     const before = this.world.stateAt(dimensionId, cell);
     const decision = decideWrite(before, change, () =>
       this.world.mayEdit(dimensionId, cell),
@@ -312,7 +312,7 @@ export class EditJobs {
     const outcome =
       decision !== "write"
         ? decision
-        : this.world.setState(dimensionId, cell, after)
+        : this.write(dimensionId, change)
           ? "written"
           : "skip";
     const { changed, skipped, unreadable, applied } = tallyWrite(
@@ -329,6 +329,13 @@ export class EditJobs {
     if (changed && occupiedCells.includes(cellKey(cell)))
       job.buriedOwner = true;
     if (applied) tally.applied.push(applied);
+  }
+
+  private write(dimensionId: DimensionId, change: PlannedChange): boolean {
+    const { cell, after } = change;
+    return change.mode === "erase"
+      ? this.world.erase(dimensionId, cell)
+      : this.world.setState(dimensionId, cell, after);
   }
 
   private drop(job: Job): void {

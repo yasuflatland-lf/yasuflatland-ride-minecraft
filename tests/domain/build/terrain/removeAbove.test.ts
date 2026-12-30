@@ -2,7 +2,11 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR } from "../../../../src/domain/build/blockState";
 import { cellBox } from "../../../../src/domain/build/box";
-import { SCAN_STEP, WAIT_STEP } from "../../../../src/domain/build/edit/change";
+import {
+  eraseChange,
+  SCAN_STEP,
+  WAIT_STEP,
+} from "../../../../src/domain/build/edit/change";
 import { planRemoveAbove } from "../../../../src/domain/build/terrain/removeAbove";
 import type { TerrainRequest } from "../../../../src/domain/build/terrain/request";
 import { cellOf } from "../../../../src/domain/shared/cells";
@@ -69,6 +73,7 @@ it("clears exactly the solid cells top down as columns become readable", () => {
           const { x, y, z } = step.cell;
           const index = indexOf(x, z);
           expect(readable(index)).toBe(true);
+          expect(step).toEqual(eraseChange(step.cell));
           expect(step.after).toEqual(AIR);
           expect(y).toBeGreaterThan(floor.y);
           expect(y).toBe(nextY[index]);
@@ -191,10 +196,7 @@ it("resumes at the unreadable y even if a retry loses the column after a success
         columnTop,
       });
       const steps = plan.steps[Symbol.iterator]();
-      const change = (y: number) => ({
-        cell: cellOf({ ...floor, y }),
-        after: AIR,
-      });
+      const change = (y: number) => eraseChange(cellOf({ ...floor, y }));
       expect(steps.next().value).toBe(SCAN_STEP);
       expect(reads).toBe(0);
       for (let y = 5; y >= stop; y--)

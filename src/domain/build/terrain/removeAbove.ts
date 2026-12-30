@@ -1,6 +1,10 @@
 import { cellOf } from "../../shared/cells";
-import { AIR } from "../blockState";
-import { type EditPlan, SCAN_STEP, WAIT_STEP } from "../edit/change";
+import {
+  type EditPlan,
+  eraseChange,
+  SCAN_STEP,
+  WAIT_STEP,
+} from "../edit/change";
 import { PendingByChunk } from "./pending";
 import type { TerrainRequest } from "./request";
 
@@ -22,7 +26,7 @@ export function planRemoveAbove(request: TerrainRequest) {
     }
     if (top.kind === "empty") return;
     for (let y = Math.min(top.y, fromY); y > floor; y--) {
-      const reply = yield { cell: cellOf({ x, y, z }), after: AIR };
+      const reply = yield eraseChange(cellOf({ x, y, z }));
       if (reply === "unreadable") {
         pending.add(x, z, { x, z, fromY: y });
         return;

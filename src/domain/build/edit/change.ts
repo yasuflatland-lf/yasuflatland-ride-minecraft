@@ -1,7 +1,7 @@
 // One block change as planned, as applied, and as recorded for undo.
 import type { Cell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
-import type { BlockState } from "../blockState";
+import { AIR, type BlockState } from "../blockState";
 import type { SelectionChange } from "../history/selectionChange";
 
 export type EditKind = "undoable" | "undo" | "irreversible";
@@ -9,8 +9,13 @@ export type EditKind = "undoable" | "undo" | "irreversible";
 export interface PlannedChange {
   readonly cell: Cell;
   readonly after: BlockState;
+  readonly mode?: "erase";
   /** Required current state before writing; absent means unconditional. */
   readonly expected?: BlockState;
+}
+
+export function eraseChange(cell: Cell): PlannedChange {
+  return { cell, after: AIR, mode: "erase" };
 }
 
 export const SCAN_STEP = Symbol("scan");

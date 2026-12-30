@@ -1,7 +1,7 @@
 import { BlockPermutation, type Dimension, world } from "@minecraft/server";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { BlockState } from "../../../domain/build/blockState";
+import { AIR, type BlockState } from "../../../domain/build/blockState";
 import {
   type CellFacts,
   mayEditCell,
@@ -56,6 +56,10 @@ export class BedrockBlockWorld implements BuildBlockWorld {
     } catch {
       return undefined;
     }
+  }
+
+  erase(dimensionId: DimensionId, cell: Cell): boolean {
+    return this.setState(dimensionId, cell, AIR);
   }
 
   setState(dimensionId: DimensionId, cell: Cell, state: BlockState): boolean {

@@ -215,6 +215,24 @@ it("finishes with the count message, adds no history, and takes no Undo hint", (
   expect(e.feedback.undoHints).toEqual([]);
 });
 
+it("excludes a refused erase from the Remove above count", () => {
+  const e = setup();
+  const floor = cellOf({ x: 0, y: top - 1, z: 0 });
+  const above = cellOf({ ...floor, y: top });
+  e.world.put(above, stone);
+  e.world.refusedCells.add(cellKey(above));
+  const erase = vi.spyOn(e.world, "erase");
+  e.select(floor, floor);
+  removeAbove(e);
+  e.drain();
+  expect(erase).toHaveBeenCalledWith(overworld, above);
+  expect(e.world.stateAt(overworld, above)).toEqual(stone);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "editDoneCount",
+    count: 0,
+  });
+});
+
 it("leaves an earlier edit undoable and skips the cells Remove above changed", () => {
   const e = setup();
   const line = [
@@ -352,13 +370,16 @@ it("uses the same terrain span for the refusal count, confirmation form and edit
           // Extra cells must also be solid or clearing them would skip the write.
           vi.spyOn(e.world, "stateAt").mockReturnValue(stone);
         }
-        const writes = vi.spyOn(e.world, "setState");
+        const setState = vi.spyOn(e.world, "setState");
+        const erase = vi.spyOn(e.world, "erase");
         choices.chooseTerrain(playerId, "confirm");
         expect(e.session.runningEdit).toBe("terrain");
         expect(e.feedback.messages.at(-1)?.message).toBe(
           op === "fillBelow" ? "building" : "removing",
         );
         e.drain();
+        const writes = op === "removeAbove" ? erase : setState;
+        expect(op === "removeAbove" ? setState : erase).not.toHaveBeenCalled();
         for (const [, cell] of writes.mock.calls)
           remaining.delete(cellKey(cell));
         expect(remaining.size).toBe(0);

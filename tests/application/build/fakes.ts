@@ -118,6 +118,12 @@ export class FakeWorld implements BuildBlockWorld {
     return this.stateAt(dimensionId, cell)?.typeId === AIR.typeId;
   }
   setState(_d: DimensionId, cell: Cell, state: BlockState) {
+    return this.write(cell, state);
+  }
+  erase(_d: DimensionId, cell: Cell) {
+    return this.write(cell, AIR);
+  }
+  private write(cell: Cell, state: BlockState) {
     if (this.refusedCells.has(cellKey(cell))) return false;
     this.writes++;
     this.blocks.set(cellKey(cell), state);
