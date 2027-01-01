@@ -64,7 +64,7 @@ Drop positions are random on every run. The table shows one run, with one drop p
 - The populated shulker box dropped nothing with `setPermutation`.
 - Erasing the first half of the double chest with `fill` left the second half empty. The scenario refilled it before erasing it. With `setPermutation` the second half kept its emerald.
 - Every dependent block, including both bed halves, was air after the erase.
-- `build_erase_drops` cannot set up a painting on a wall or a filled item frame. Both require a player and none was connected on 2026-12-30. Record the drops in [BT83](../manual-test.md#building-tools-adr-0198). Erase Rule A was not checked against either case.
+- `build_erase_drops` cannot set up a painting on a wall or a filled item frame. Both require a player. [BT83](../manual-test.md#building-tools-adr-0198) passed on an iPad on a Realm on 2026-12-30, so neither left anything behind there. Their drop distance and delay were not measured.
 
 Across all five runs, the largest observed `d` was 0.9923 for the white carpet in the run shown above.
 

@@ -449,7 +449,7 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 
 ## Open issues
 
-- [BT25–BT31 and BT72–BT87](../manual-test.md#building-tools-adr-0198) remain unverified on PC and iPad. Drops from a wall painting and a filled item frame remain unmeasured (BT83). Measure timing and load on both devices. Check the wait notice, progress, both stops, idle end, dimension change, busy refusal and loading by another player. All 13 terrain scenarios require a connected player and remain unrun.
+- [BT25–BT31 and BT72–BT81](../manual-test.md#building-tools-adr-0198) remain unverified on PC and iPad. BT82–BT87 passed on an iPad on a Realm on 2026-12-30 and remain unverified on PC. The drop distance and delay of a wall painting and a filled item frame remain unmeasured; BT83 checks only that nothing is left. Measure timing and load on both devices. Check the wait notice, progress, both stops, idle end, dimension change, busy refusal and loading by another player.
 - Fill below pending storage grows with the number of unloaded chunks and the number of unreadable lower cells reached. Lower-layer stacks can grow with the reachable area. Peak memory use in Bedrock remains unmeasured. BT31 checks an open volume. BT74 checks time and lag over a valley.
 
 - On 2026-12-27, the owner reported that [BT65–BT71](../manual-test.md#building-tools-adr-0198) passed on iPad for #3353. All seven checks remain unverified on PC. ADR 0275 requires PC verification of the ghost preview, including who can see it.
