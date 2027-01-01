@@ -59,7 +59,7 @@ jobs:
 
       # Install Node and pnpm as pinned in mise.toml. Pinned to a commit
       # because the tag would otherwise feed code into a release build.
-      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d # v5.7.1
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
 
       # Devices keep a cached Resource Pack with the same UUID and version, so a
       # changed Resource Pack needs a new version (ADR 0015). On a tag push the
